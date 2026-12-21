@@ -1,4 +1,4 @@
-/* ROUTINE — neumorphic planner + mobile app polish */
+/* CHECK — smooth neumorphic daily planner */
 :root {
   --bg: #e0e5ec;
   --text: #2d3436;
@@ -408,4 +408,43 @@ img, a, svg { -webkit-user-drag: none; -webkit-touch-callout: none; }
 }
 @media (display-mode: standalone) {
   body { background: var(--bg); }
+}
+
+
+/* CHECK polish: focused motion, clearer feedback and a lightweight launch screen */
+.startup-screen {
+  position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: .55rem;
+  color: var(--text); background: var(--bg);
+  animation: splashOut .45s ease 1.05s forwards;
+}
+.startup-screen strong { font-size: 1.55rem; letter-spacing: .22em; font-weight: 850; }
+.startup-screen small { color: var(--text-muted); font-size: .78rem; letter-spacing: .04em; }
+.startup-mark {
+  width: 76px; height: 76px; border-radius: 25px; display: grid; place-items: center;
+  background: linear-gradient(145deg, #7ee8c5, #6c5ce7);
+  box-shadow: 8px 8px 18px var(--shadow-dark), -8px -8px 18px var(--shadow-light);
+  animation: markFloat 1.25s ease-in-out infinite alternate;
+}
+.startup-mark span {
+  width: 31px; height: 17px; border-left: 4px solid #fff; border-bottom: 4px solid #fff;
+  transform: rotate(-45deg) translate(2px,-3px); border-radius: 2px;
+}
+@keyframes markFloat { from { transform: translateY(4px) scale(.96); } to { transform: translateY(-4px) scale(1); } }
+@keyframes splashOut { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+body:not(.app-ready) .app { opacity: 0; transform: translateY(8px); }
+.app { transition: opacity .35s ease, transform .35s ease; }
+body.app-ready .app { opacity: 1; transform: none; }
+.view.active { animation: viewEnter .28s cubic-bezier(.2,.75,.25,1); }
+@keyframes viewEnter { from { opacity: 0; transform: translateY(10px) scale(.995); } to { opacity: 1; transform: none; } }
+.event-card, .routine-card, .expense-card, .neu-card {
+  animation: cardEnter .32s ease both;
+}
+@keyframes cardEnter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+.neu-btn, .nav-item, .calc-btn, .cal-day { transition: transform .16s ease, color .2s ease, box-shadow .2s ease, background .2s ease; }
+.neu-btn:focus-visible, .nav-item:focus-visible, .calc-btn:focus-visible, .cal-day:focus-visible, .neu-input:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
