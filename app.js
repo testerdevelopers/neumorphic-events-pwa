@@ -1,157 +1,196 @@
 /**
- * Neumorphic Planner PWA
- * Bottom nav (FB-style) · Default Today · Dark theme default
+ * ROUTINE — habits, calendar, events
+ * Dark default · bottom nav · localStorage
  */
-
-const STORAGE_EVENTS = 'neu-planner-events';
-const STORAGE_ROUTINES = 'neu-planner-routines';
-const STORAGE_ROUTINE_DONE = 'neu-planner-routine-done';
-const STORAGE_THEME = 'neu-planner-theme';
+const STORAGE_EVENTS = 'routine-events-v1';
+const STORAGE_ROUTINES = 'routine-habits-v1';
+const STORAGE_DONE = 'routine-done-v1';
+const STORAGE_STREAK = 'routine-streak-v1';
+const STORAGE_THEME = 'routine-theme-v1';
 
 let events = [];
 let routines = [];
-let routineDoneMap = {};
+let doneMap = {};
+let streakData = { current: 0, lastDate: null };
 let currentFilter = 'all';
 let searchQuery = '';
 let currentView = 'today';
-let calYear, calMonth;
-let selectedDate = null;
+let calYear, calMonth, selectedDate;
 
-const TITLE_MAP = {
-  today: 'Today',
-  calendar: 'Calendar',
-  routines: 'Routines',
-  events: 'Events'
-};
+const TITLE = { today: 'Today', calendar: 'Calendar', routines: 'Routines', events: 'Events' };
+const RING = 2 * Math.PI * 30; // r=30
 
+const $ = (id) => document.getElementById(id);
 const views = {
-  today: document.getElementById('view-today'),
-  calendar: document.getElementById('view-calendar'),
-  routines: document.getElementById('view-routines'),
-  events: document.getElementById('view-events')
+  today: $('view-today'), calendar: $('view-calendar'),
+  routines: $('view-routines'), events: $('view-events')
 };
 const navItems = document.querySelectorAll('.nav-item');
-const pageTitle = document.getElementById('page-title');
-const eventsList = document.getElementById('events-list');
-const emptyState = document.getElementById('empty-state');
-const eventForm = document.getElementById('event-form');
-const toggleFormBtn = document.getElementById('toggle-form');
-const formToggleText = document.getElementById('form-toggle-text');
-const cancelFormBtn = document.getElementById('cancel-form');
-const searchInput = document.getElementById('search-input');
-const filterBtns = document.querySelectorAll('.filter-btn');
-const themeToggle = document.getElementById('theme-toggle');
-const themeIcon = document.getElementById('theme-icon');
-const editModal = document.getElementById('edit-modal');
-const editForm = document.getElementById('edit-form');
-const closeModalBtn = document.getElementById('close-modal');
 
-const calGrid = document.getElementById('cal-grid');
-const calMonthLabel = document.getElementById('cal-month-label');
-const selectedDayLabel = document.getElementById('selected-day-label');
-const dayEventsList = document.getElementById('day-events-list');
-
-const routinesList = document.getElementById('routines-list');
-const routinesEmpty = document.getElementById('routines-empty');
-const routineForm = document.getElementById('routine-form');
-const toggleRoutineFormBtn = document.getElementById('toggle-routine-form');
-const cancelRoutineFormBtn = document.getElementById('cancel-routine-form');
-
-const todayDateLabel = document.getElementById('today-date-label');
-const todayEventsEl = document.getElementById('today-events');
-const todayEventsEmpty = document.getElementById('today-events-empty');
-const todayRoutinesEl = document.getElementById('today-routines');
-const todayRoutinesEmpty = document.getElementById('today-routines-empty');
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function escapeHtml(s) {
+  if (!s) return '';
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+function formatDate(ds) {
+  if (!ds) return '';
+  return new Date(ds + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+function formatDateShort(ds) {
+  return new Date(ds + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+}
+function isUpcoming(e) {
+  const t = new Date(); t.setHours(0,0,0,0);
+  return new Date(e.date + 'T00:00:00') >= t && !e.done;
+}
 
 function loadAll() {
   try {
     events = JSON.parse(localStorage.getItem(STORAGE_EVENTS) || '[]');
     routines = JSON.parse(localStorage.getItem(STORAGE_ROUTINES) || '[]');
-    routineDoneMap = JSON.parse(localStorage.getItem(STORAGE_ROUTINE_DONE) || '{}');
+    doneMap = JSON.parse(localStorage.getItem(STORAGE_DONE) || '{}');
+    streakData = JSON.parse(localStorage.getItem(STORAGE_STREAK) || '{"current":0,"lastDate":null}');
   } catch (e) {
-    events = []; routines = []; routineDoneMap = {};
+    events = []; routines = []; doneMap = {}; streakData = { current: 0, lastDate: null };
   }
 }
 function saveEvents() { localStorage.setItem(STORAGE_EVENTS, JSON.stringify(events)); }
 function saveRoutines() { localStorage.setItem(STORAGE_ROUTINES, JSON.stringify(routines)); }
-function saveRoutineDone() { localStorage.setItem(STORAGE_ROUTINE_DONE, JSON.stringify(routineDoneMap)); }
+function saveDone() { localStorage.setItem(STORAGE_DONE, JSON.stringify(doneMap)); }
+function saveStreak() { localStorage.setItem(STORAGE_STREAK, JSON.stringify(streakData)); }
 
 function loadTheme() {
-  // Default dark unless user explicitly chose light
-  const saved = localStorage.getItem(STORAGE_THEME);
-  const theme = saved || 'dark';
+  const theme = localStorage.getItem(STORAGE_THEME) || 'dark';
   document.documentElement.setAttribute('data-theme', theme);
-  themeIcon.textContent = theme === 'dark' ? '☀' : '☾';
-  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#1a1d23' : '#e0e5ec';
+  updateThemeIcons(theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme === 'dark' ? '#1a1d23' : '#e0e5ec';
+}
+function updateThemeIcons(theme) {
+  const sun = $('theme-icon-sun');
+  const moon = $('theme-icon-moon');
+  if (theme === 'dark') {
+    sun.classList.remove('hidden');
+    moon.classList.add('hidden');
+  } else {
+    sun.classList.add('hidden');
+    moon.classList.remove('hidden');
+  }
 }
 function toggleTheme() {
   const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
   localStorage.setItem(STORAGE_THEME, next);
-  themeIcon.textContent = next === 'dark' ? '☀' : '☾';
-  document.querySelector('meta[name="theme-color"]').content = next === 'dark' ? '#1a1d23' : '#e0e5ec';
+  updateThemeIcons(next);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = next === 'dark' ? '#1a1d23' : '#e0e5ec';
 }
 
-function generateId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function isDoneToday(id) {
+  return !!(doneMap[todayStr()] || {})[id];
 }
-
-function todayStr() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return y + '-' + m + '-' + day;
-}
-
-function formatDate(dateStr) {
-  if (!dateStr) return '';
-  const d = new Date(dateStr + 'T00:00:00');
-  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-}
-function formatDateShort(dateStr) {
-  const d = new Date(dateStr + 'T00:00:00');
-  return d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-}
-function isUpcoming(e) {
-  const today = new Date(); today.setHours(0,0,0,0);
-  return new Date(e.date + 'T00:00:00') >= today && !e.done;
-}
-function escapeHtml(str) {
-  if (!str) return '';
-  const d = document.createElement('div');
-  d.textContent = str;
-  return d.innerHTML;
-}
-function isRoutineDoneToday(id) {
-  const map = routineDoneMap[todayStr()] || {};
-  return !!map[id];
-}
-function setRoutineDone(id, done) {
+function setDone(id, done) {
   const t = todayStr();
-  if (!routineDoneMap[t]) routineDoneMap[t] = {};
-  if (done) routineDoneMap[t][id] = true;
-  else delete routineDoneMap[t][id];
-  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 14);
-  Object.keys(routineDoneMap).forEach(k => {
-    if (new Date(k + 'T00:00:00') < cutoff) delete routineDoneMap[k];
+  if (!doneMap[t]) doneMap[t] = {};
+  if (done) doneMap[t][id] = true;
+  else delete doneMap[t][id];
+  // cleanup old
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 60);
+  Object.keys(doneMap).forEach(k => {
+    if (new Date(k + 'T00:00:00') < cutoff) delete doneMap[k];
   });
-  saveRoutineDone();
+  saveDone();
+  updateStreak();
+}
+
+function routinesForToday() {
+  const dow = new Date().getDay(); // 0=Sun
+  return routines.filter(r => {
+    if (!r.days || r.days.length === 0) return true;
+    return r.days.includes(dow);
+  });
+}
+
+function updateStreak() {
+  const t = todayStr();
+  const todayR = routinesForToday();
+  if (todayR.length === 0) return;
+  const allDone = todayR.every(r => isDoneToday(r.id));
+  if (allDone) {
+    if (streakData.lastDate === t) {
+      // already counted
+    } else {
+      // check yesterday
+      const y = new Date(); y.setDate(y.getDate() - 1);
+      const ys = y.getFullYear() + '-' + String(y.getMonth()+1).padStart(2,'0') + '-' + String(y.getDate()).padStart(2,'0');
+      if (streakData.lastDate === ys) streakData.current = (streakData.current || 0) + 1;
+      else streakData.current = 1;
+      streakData.lastDate = t;
+      saveStreak();
+    }
+  }
+}
+
+function computeRoutineStreak(id) {
+  let streak = 0;
+  const d = new Date();
+  for (let i = 0; i < 60; i++) {
+    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    if ((doneMap[key] || {})[id]) streak++;
+    else if (i > 0) break; // allow today incomplete
+    else break;
+    d.setDate(d.getDate() - 1);
+  }
+  // if today not done, count from yesterday
+  if (!isDoneToday(id)) {
+    streak = 0;
+    const d2 = new Date(); d2.setDate(d2.getDate() - 1);
+    for (let i = 0; i < 60; i++) {
+      const key = d2.getFullYear() + '-' + String(d2.getMonth()+1).padStart(2,'0') + '-' + String(d2.getDate()).padStart(2,'0');
+      if ((doneMap[key] || {})[id]) streak++;
+      else break;
+      d2.setDate(d2.getDate() - 1);
+    }
+  }
+  return streak;
 }
 
 function switchView(name) {
   currentView = name;
   Object.keys(views).forEach(k => views[k].classList.toggle('active', k === name));
   navItems.forEach(b => b.classList.toggle('active', b.dataset.view === name));
-  pageTitle.textContent = TITLE_MAP[name] || name;
-  document.title = 'Planner — ' + (TITLE_MAP[name] || name);
-
+  $('page-title').textContent = TITLE[name] || name;
+  document.title = 'ROUTINE — ' + (TITLE[name] || name);
   if (name === 'calendar') renderCalendar();
   if (name === 'routines') renderRoutines();
   if (name === 'today') renderToday();
   if (name === 'events') renderEvents();
-
   window.scrollTo(0, 0);
+}
+
+function renderEventCard(e) {
+  const time = e.time ? ' · ' + e.time : '';
+  const pri = e.priority === 'high' ? ' priority-high' : (e.priority === 'low' ? ' priority-low' : '');
+  return '<article class="event-card' + (e.done ? ' done' : '') + pri + '" data-id="' + e.id + '">' +
+    '<h3 class="event-title">' + escapeHtml(e.title) + '</h3>' +
+    '<span class="category-badge">' + escapeHtml(e.category || 'other') + '</span>' +
+    '<div class="event-meta"><span>' + formatDate(e.date) + time + '</span>' +
+    (e.location ? '<span>📍 ' + escapeHtml(e.location) + '</span>' : '') + '</div>' +
+    (e.notes ? '<p class="event-notes">' + escapeHtml(e.notes) + '</p>' : '') +
+    '<div class="event-actions">' +
+    '<button class="neu-btn fav-btn' + (e.favorite ? ' active' : '') + '" data-action="favorite">' + (e.favorite ? '★' : '☆') + '</button>' +
+    '<button class="neu-btn done-btn' + (e.done ? ' active' : '') + '" data-action="done">' + (e.done ? '✓' : '○') + '</button>' +
+    '<button class="neu-btn" data-action="edit">Edit</button>' +
+    '<button class="neu-btn delete-btn" data-action="delete">✕</button>' +
+    '</div></article>';
 }
 
 function getFilteredEvents() {
@@ -160,46 +199,28 @@ function getFilteredEvents() {
     const q = searchQuery.toLowerCase();
     list = list.filter(e =>
       e.title.toLowerCase().includes(q) ||
-      (e.location || '').toLowerCase().includes(q) ||
-      (e.notes || '').toLowerCase().includes(q) ||
-      (e.category || '').toLowerCase().includes(q)
+      (e.location||'').toLowerCase().includes(q) ||
+      (e.notes||'').toLowerCase().includes(q) ||
+      (e.category||'').toLowerCase().includes(q)
     );
   }
   if (currentFilter === 'upcoming') list = list.filter(isUpcoming);
   else if (currentFilter === 'favorites') list = list.filter(e => e.favorite);
   else if (currentFilter === 'done') list = list.filter(e => e.done);
-  list.sort((a, b) => {
+  list.sort((a,b) => {
     if (a.done !== b.done) return a.done ? 1 : -1;
-    return a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '');
+    if ((a.priority==='high') !== (b.priority==='high')) return a.priority==='high' ? -1 : 1;
+    return a.date.localeCompare(b.date) || (a.time||'').localeCompare(b.time||'');
   });
   return list;
 }
 
-function renderEventCard(event) {
-  const timeDisplay = event.time ? ' · ' + event.time : '';
-  return '<article class="event-card ' + (event.done ? 'done' : '') + '" data-id="' + event.id + '">' +
-    '<h3 class="event-title">' + escapeHtml(event.title) + '</h3>' +
-    '<span class="category-badge">' + escapeHtml(event.category || 'other') + '</span>' +
-    '<div class="event-meta"><span>📅 ' + formatDate(event.date) + timeDisplay + '</span>' +
-    (event.location ? '<span>📍 ' + escapeHtml(event.location) + '</span>' : '') + '</div>' +
-    (event.notes ? '<p class="event-notes">' + escapeHtml(event.notes) + '</p>' : '') +
-    '<div class="event-actions">' +
-    '<button class="neu-btn fav-btn ' + (event.favorite ? 'active' : '') + '" data-action="favorite">' + (event.favorite ? '★' : '☆') + ' Fav</button>' +
-    '<button class="neu-btn done-btn ' + (event.done ? 'active' : '') + '" data-action="done">' + (event.done ? '✓ Done' : '○ Done') + '</button>' +
-    '<button class="neu-btn" data-action="edit">✎ Edit</button>' +
-    '<button class="neu-btn delete-btn" data-action="delete">✕</button>' +
-    '</div></article>';
-}
-
 function renderEvents() {
   const list = getFilteredEvents();
-  eventsList.innerHTML = '';
-  if (list.length === 0) {
-    emptyState.classList.remove('hidden');
-    return;
-  }
-  emptyState.classList.add('hidden');
-  list.forEach(e => eventsList.insertAdjacentHTML('beforeend', renderEventCard(e)));
+  $('events-list').innerHTML = '';
+  if (!list.length) { $('empty-state').classList.remove('hidden'); return; }
+  $('empty-state').classList.add('hidden');
+  list.forEach(e => $('events-list').insertAdjacentHTML('beforeend', renderEventCard(e)));
 }
 
 function renderCalendar() {
@@ -207,35 +228,27 @@ function renderCalendar() {
   const last = new Date(calYear, calMonth + 1, 0);
   const startDay = first.getDay();
   const daysInMonth = last.getDate();
-  calMonthLabel.textContent = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-
+  $('cal-month-label').textContent = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const prefix = calYear + '-' + String(calMonth+1).padStart(2,'0');
   const countMap = {};
-  const prefix = calYear + '-' + String(calMonth + 1).padStart(2, '0');
-  events.forEach(e => {
-    if (e.date.startsWith(prefix)) countMap[e.date] = (countMap[e.date] || 0) + 1;
-  });
-
+  events.forEach(e => { if (e.date.startsWith(prefix)) countMap[e.date] = (countMap[e.date]||0)+1; });
   const today = todayStr();
   let html = '';
   const prevLast = new Date(calYear, calMonth, 0).getDate();
-  for (let i = startDay - 1; i >= 0; i--) {
-    html += '<div class="cal-day other-month">' + (prevLast - i) + '</div>';
-  }
+  for (let i = startDay - 1; i >= 0; i--) html += '<div class="cal-day other-month">' + (prevLast - i) + '</div>';
   for (let d = 1; d <= daysInMonth; d++) {
-    const dateStr = prefix + '-' + String(d).padStart(2, '0');
-    const classes = ['cal-day'];
-    if (dateStr === today) classes.push('today');
-    if (selectedDate === dateStr) classes.push('selected');
-    if (countMap[dateStr]) classes.push('has-events');
-    html += '<div class="' + classes.join(' ') + '" data-date="' + dateStr + '">' + d + '</div>';
+    const ds = prefix + '-' + String(d).padStart(2,'0');
+    const cls = ['cal-day'];
+    if (ds === today) cls.push('today');
+    if (selectedDate === ds) cls.push('selected');
+    if (countMap[ds]) cls.push('has-events');
+    html += '<div class="' + cls.join(' ') + '" data-date="' + ds + '">' + d + '</div>';
   }
-  const totalCells = startDay + daysInMonth;
-  const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
-  for (let i = 1; i <= remaining; i++) {
-    html += '<div class="cal-day other-month">' + i + '</div>';
-  }
-  calGrid.innerHTML = html;
-  calGrid.querySelectorAll('.cal-day[data-date]').forEach(el => {
+  const total = startDay + daysInMonth;
+  const rem = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for (let i = 1; i <= rem; i++) html += '<div class="cal-day other-month">' + i + '</div>';
+  $('cal-grid').innerHTML = html;
+  $('cal-grid').querySelectorAll('.cal-day[data-date]').forEach(el => {
     el.addEventListener('click', () => {
       selectedDate = el.dataset.date;
       renderCalendar();
@@ -244,81 +257,119 @@ function renderCalendar() {
   });
   if (selectedDate) renderDayEvents(selectedDate);
   else {
-    selectedDayLabel.textContent = 'Select a day';
-    dayEventsList.innerHTML = '';
+    $('selected-day-label').textContent = 'Select a day';
+    $('day-events-list').innerHTML = '';
   }
 }
 
-function renderDayEvents(dateStr) {
-  selectedDayLabel.textContent = formatDateShort(dateStr);
-  const dayEvents = events.filter(e => e.date === dateStr).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-  if (dayEvents.length === 0) {
-    dayEventsList.innerHTML = '<p class="empty-hint">No events on this day</p>';
+function renderDayEvents(ds) {
+  $('selected-day-label').textContent = formatDateShort(ds);
+  const list = events.filter(e => e.date === ds).sort((a,b) => (a.time||'').localeCompare(b.time||''));
+  if (!list.length) {
+    $('day-events-list').innerHTML = '<p class="empty-hint">No events on this day</p>';
     return;
   }
-  dayEventsList.innerHTML = dayEvents.map(renderEventCard).join('');
+  $('day-events-list').innerHTML = list.map(renderEventCard).join('');
+}
+
+function renderRoutineCard(r, showDelete) {
+  const done = isDoneToday(r.id);
+  const streak = computeRoutineStreak(r.id);
+  return '<div class="routine-card" data-id="' + r.id + '">' +
+    '<button class="routine-check' + (done ? ' done' : '') + '" data-action="toggle-routine">' + (done ? '✓' : '') + '</button>' +
+    '<span class="routine-emoji">' + escapeHtml(r.emoji || '🔁') + '</span>' +
+    '<div class="routine-info">' +
+    '<div class="routine-title">' + escapeHtml(r.title) + '</div>' +
+    '<div class="routine-meta">' +
+    (r.time ? '<span>⏰ ' + r.time + '</span>' : '') +
+    (streak > 0 ? '<span class="routine-streak">🔥 ' + streak + 'd</span>' : '') +
+    '</div></div>' +
+    (showDelete ? '<div class="routine-actions"><button class="neu-btn delete-btn" data-action="delete-routine">✕</button></div>' : '') +
+    '</div>';
 }
 
 function renderRoutines() {
-  if (routines.length === 0) {
-    routinesList.innerHTML = '';
-    routinesEmpty.classList.remove('hidden');
+  if (!routines.length) {
+    $('routines-list').innerHTML = '';
+    $('routines-empty').classList.remove('hidden');
     return;
   }
-  routinesEmpty.classList.add('hidden');
-  const sorted = [...routines].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
-  routinesList.innerHTML = sorted.map(r => {
-    const done = isRoutineDoneToday(r.id);
-    return '<div class="routine-card" data-id="' + r.id + '">' +
-      '<button class="routine-check ' + (done ? 'done' : '') + '" data-action="toggle-routine">' + (done ? '✓' : '') + '</button>' +
-      '<span class="routine-emoji">' + escapeHtml(r.emoji || '🔁') + '</span>' +
-      '<div class="routine-info"><div class="routine-title">' + escapeHtml(r.title) + '</div>' +
-      (r.time ? '<div class="routine-time">⏰ ' + r.time + '</div>' : '') + '</div>' +
-      '<div class="routine-actions"><button class="neu-btn delete-btn" data-action="delete-routine">✕</button></div></div>';
-  }).join('');
+  $('routines-empty').classList.add('hidden');
+  const sorted = [...routines].sort((a,b) => (a.time||'99:99').localeCompare(b.time||'99:99'));
+  $('routines-list').innerHTML = sorted.map(r => renderRoutineCard(r, true)).join('');
+}
+
+function updateProgressUI() {
+  const list = routinesForToday();
+  const done = list.filter(r => isDoneToday(r.id)).length;
+  const total = list.length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const offset = RING - (RING * pct) / 100;
+  const ring = $('progress-ring');
+  if (ring) ring.style.strokeDashoffset = offset;
+  const pctEl = $('progress-pct');
+  if (pctEl) pctEl.textContent = pct + '%';
+  const detail = $('progress-detail');
+  if (detail) detail.textContent = done + ' of ' + total + ' routines done';
+  const badge = $('streak-badge');
+  const sc = $('streak-count');
+  if (badge && sc) {
+    if (streakData.current > 0) {
+      badge.classList.remove('hidden');
+      sc.textContent = streakData.current + ' day streak';
+    } else badge.classList.add('hidden');
+  }
+  const cab = $('complete-all-btn');
+  if (cab) {
+    if (total > 0 && done < total) cab.classList.remove('hidden');
+    else cab.classList.add('hidden');
+  }
 }
 
 function renderToday() {
   const t = todayStr();
-  todayDateLabel.textContent = formatDateShort(t);
-  const todayEv = events.filter(e => e.date === t).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-  if (todayEv.length === 0) {
-    todayEventsEl.innerHTML = '';
-    todayEventsEmpty.classList.remove('hidden');
+  $('today-date-label').textContent = formatDateShort(t);
+  updateProgressUI();
+
+  const todayEv = events.filter(e => e.date === t).sort((a,b) => (a.time||'').localeCompare(b.time||''));
+  if (!todayEv.length) {
+    $('today-events').innerHTML = '';
+    $('today-events-empty').classList.remove('hidden');
   } else {
-    todayEventsEmpty.classList.add('hidden');
-    todayEventsEl.innerHTML = todayEv.map(renderEventCard).join('');
+    $('today-events-empty').classList.add('hidden');
+    $('today-events').innerHTML = todayEv.map(renderEventCard).join('');
   }
-  if (routines.length === 0) {
-    todayRoutinesEl.innerHTML = '';
-    todayRoutinesEmpty.classList.remove('hidden');
+
+  const list = routinesForToday().sort((a,b) => (a.time||'99:99').localeCompare(b.time||'99:99'));
+  if (!list.length) {
+    $('today-routines').innerHTML = '';
+    $('today-routines-empty').classList.remove('hidden');
   } else {
-    todayRoutinesEmpty.classList.add('hidden');
-    const sorted = [...routines].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
-    todayRoutinesEl.innerHTML = sorted.map(r => {
-      const done = isRoutineDoneToday(r.id);
-      return '<div class="routine-card" data-id="' + r.id + '">' +
-        '<button class="routine-check ' + (done ? 'done' : '') + '" data-action="toggle-routine">' + (done ? '✓' : '') + '</button>' +
-        '<span class="routine-emoji">' + escapeHtml(r.emoji || '🔁') + '</span>' +
-        '<div class="routine-info"><div class="routine-title">' + escapeHtml(r.title) + '</div>' +
-        (r.time ? '<div class="routine-time">⏰ ' + r.time + '</div>' : '') + '</div></div>';
-    }).join('');
+    $('today-routines-empty').classList.add('hidden');
+    $('today-routines').innerHTML = list.map(r => renderRoutineCard(r, false)).join('');
   }
+}
+
+function refreshCurrent() {
+  if (currentView === 'events') renderEvents();
+  else if (currentView === 'calendar') { renderCalendar(); if (selectedDate) renderDayEvents(selectedDate); }
+  else if (currentView === 'today') renderToday();
+  else if (currentView === 'routines') renderRoutines();
 }
 
 function addEvent(data) {
   events.unshift({
     id: generateId(), title: data.title.trim(), date: data.date, time: data.time || '',
-    location: (data.location || '').trim(), category: data.category, notes: (data.notes || '').trim(),
-    favorite: false, done: false, createdAt: new Date().toISOString()
+    location: (data.location||'').trim(), category: data.category, priority: data.priority || 'normal',
+    notes: (data.notes||'').trim(), favorite: false, done: false, createdAt: new Date().toISOString()
   });
   saveEvents(); refreshCurrent();
 }
 function updateEvent(id, data) {
-  const idx = events.findIndex(e => e.id === id);
-  if (idx === -1) return;
-  events[idx] = Object.assign({}, events[idx], data, {
-    title: data.title.trim(), location: (data.location || '').trim(), notes: (data.notes || '').trim()
+  const i = events.findIndex(e => e.id === id);
+  if (i < 0) return;
+  events[i] = Object.assign({}, events[i], data, {
+    title: data.title.trim(), location: (data.location||'').trim(), notes: (data.notes||'').trim()
   });
   saveEvents(); refreshCurrent();
 }
@@ -338,26 +389,26 @@ function deleteEvent(id) {
 function openEditModal(id) {
   const e = events.find(x => x.id === id);
   if (!e) return;
-  document.getElementById('edit-id').value = e.id;
-  document.getElementById('edit-title').value = e.title;
-  document.getElementById('edit-date').value = e.date;
-  document.getElementById('edit-time').value = e.time || '';
-  document.getElementById('edit-location').value = e.location || '';
-  document.getElementById('edit-category').value = e.category || 'other';
-  document.getElementById('edit-notes').value = e.notes || '';
-  editModal.classList.remove('hidden');
-}
-function closeEditModal() { editModal.classList.add('hidden'); }
-
-function refreshCurrent() {
-  if (currentView === 'events') renderEvents();
-  else if (currentView === 'calendar') { renderCalendar(); if (selectedDate) renderDayEvents(selectedDate); }
-  else if (currentView === 'today') renderToday();
-  else if (currentView === 'routines') renderRoutines();
+  $('edit-id').value = e.id;
+  $('edit-title').value = e.title;
+  $('edit-date').value = e.date;
+  $('edit-time').value = e.time || '';
+  $('edit-location').value = e.location || '';
+  $('edit-category').value = e.category || 'other';
+  $('edit-priority').value = e.priority || 'normal';
+  $('edit-notes').value = e.notes || '';
+  $('edit-modal').classList.remove('hidden');
 }
 
+function getSelectedDays() {
+  return [...document.querySelectorAll('#routine-days .day-chip.active')].map(b => +b.dataset.day);
+}
 function addRoutine(data) {
-  routines.push({ id: generateId(), title: data.title.trim(), time: data.time || '', emoji: data.emoji || '🔁', createdAt: new Date().toISOString() });
+  routines.push({
+    id: generateId(), title: data.title.trim(), time: data.time || '',
+    emoji: data.emoji || '🔁', days: data.days || [0,1,2,3,4,5,6],
+    createdAt: new Date().toISOString()
+  });
   saveRoutines(); refreshCurrent();
 }
 function deleteRoutine(id) {
@@ -366,48 +417,50 @@ function deleteRoutine(id) {
   saveRoutines(); refreshCurrent();
 }
 function toggleRoutine(id) {
-  setRoutineDone(id, !isRoutineDoneToday(id));
+  setDone(id, !isDoneToday(id));
+  refreshCurrent();
+}
+function completeAllRoutines() {
+  routinesForToday().forEach(r => setDone(r.id, true));
   refreshCurrent();
 }
 
-navItems.forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+// Listeners
+navItems.forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+$('theme-toggle').addEventListener('click', toggleTheme);
 
-toggleFormBtn.addEventListener('click', () => {
-  const isHidden = eventForm.classList.contains('hidden');
-  eventForm.classList.toggle('hidden');
-  formToggleText.textContent = isHidden ? '− Close Form' : '+ Add New Event';
+$('toggle-form').addEventListener('click', () => {
+  const h = $('event-form').classList.contains('hidden');
+  $('event-form').classList.toggle('hidden');
+  $('form-toggle-text').textContent = h ? 'Close' : 'Add Event';
 });
-cancelFormBtn.addEventListener('click', () => {
-  eventForm.classList.add('hidden');
-  formToggleText.textContent = '+ Add New Event';
-  eventForm.reset();
+$('cancel-form').addEventListener('click', () => {
+  $('event-form').classList.add('hidden');
+  $('form-toggle-text').textContent = 'Add Event';
+  $('event-form').reset();
 });
-eventForm.addEventListener('submit', e => {
+$('event-form').addEventListener('submit', e => {
   e.preventDefault();
   addEvent({
-    title: document.getElementById('title').value,
-    date: document.getElementById('date').value,
-    time: document.getElementById('time').value,
-    location: document.getElementById('location').value,
-    category: document.getElementById('category').value,
-    notes: document.getElementById('notes').value
+    title: $('title').value, date: $('date').value, time: $('time').value,
+    location: $('location').value, category: $('category').value,
+    priority: $('priority').value, notes: $('notes').value
   });
-  eventForm.reset();
-  document.getElementById('date').value = todayStr();
-  eventForm.classList.add('hidden');
-  formToggleText.textContent = '+ Add New Event';
+  $('event-form').reset();
+  $('date').value = todayStr();
+  $('event-form').classList.add('hidden');
+  $('form-toggle-text').textContent = 'Add Event';
 });
 
-searchInput.addEventListener('input', e => { searchQuery = e.target.value; renderEvents(); });
-filterBtns.forEach(btn => {
+$('search-input').addEventListener('input', e => { searchQuery = e.target.value; renderEvents(); });
+document.querySelectorAll('.filter-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    filterBtns.forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentFilter = btn.dataset.filter;
     renderEvents();
   });
 });
-themeToggle.addEventListener('click', toggleTheme);
 
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');
@@ -415,53 +468,56 @@ document.addEventListener('click', e => {
   const card = btn.closest('[data-id]');
   if (!card) return;
   const id = card.dataset.id;
-  const action = btn.dataset.action;
-  if (action === 'favorite') toggleFavorite(id);
-  else if (action === 'done') toggleDone(id);
-  else if (action === 'edit') openEditModal(id);
-  else if (action === 'delete') deleteEvent(id);
-  else if (action === 'toggle-routine') toggleRoutine(id);
-  else if (action === 'delete-routine') deleteRoutine(id);
+  const a = btn.dataset.action;
+  if (a === 'favorite') toggleFavorite(id);
+  else if (a === 'done') toggleDone(id);
+  else if (a === 'edit') openEditModal(id);
+  else if (a === 'delete') deleteEvent(id);
+  else if (a === 'toggle-routine') toggleRoutine(id);
+  else if (a === 'delete-routine') deleteRoutine(id);
 });
 
-editForm.addEventListener('submit', e => {
+$('edit-form').addEventListener('submit', e => {
   e.preventDefault();
-  updateEvent(document.getElementById('edit-id').value, {
-    title: document.getElementById('edit-title').value,
-    date: document.getElementById('edit-date').value,
-    time: document.getElementById('edit-time').value,
-    location: document.getElementById('edit-location').value,
-    category: document.getElementById('edit-category').value,
-    notes: document.getElementById('edit-notes').value
+  updateEvent($('edit-id').value, {
+    title: $('edit-title').value, date: $('edit-date').value, time: $('edit-time').value,
+    location: $('edit-location').value, category: $('edit-category').value,
+    priority: $('edit-priority').value, notes: $('edit-notes').value
   });
-  closeEditModal();
+  $('edit-modal').classList.add('hidden');
 });
-closeModalBtn.addEventListener('click', closeEditModal);
-editModal.addEventListener('click', e => { if (e.target === editModal) closeEditModal(); });
+$('close-modal').addEventListener('click', () => $('edit-modal').classList.add('hidden'));
+$('edit-modal').addEventListener('click', e => { if (e.target === $('edit-modal')) $('edit-modal').classList.add('hidden'); });
 
-document.getElementById('prev-month').addEventListener('click', () => {
-  calMonth--;
-  if (calMonth < 0) { calMonth = 11; calYear--; }
+$('prev-month').addEventListener('click', () => {
+  calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; }
   renderCalendar();
 });
-document.getElementById('next-month').addEventListener('click', () => {
-  calMonth++;
-  if (calMonth > 11) { calMonth = 0; calYear++; }
+$('next-month').addEventListener('click', () => {
+  calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; }
   renderCalendar();
 });
 
-toggleRoutineFormBtn.addEventListener('click', () => routineForm.classList.toggle('hidden'));
-cancelRoutineFormBtn.addEventListener('click', () => { routineForm.classList.add('hidden'); routineForm.reset(); });
-routineForm.addEventListener('submit', e => {
+$('toggle-routine-form').addEventListener('click', () => $('routine-form').classList.toggle('hidden'));
+$('cancel-routine-form').addEventListener('click', () => { $('routine-form').classList.add('hidden'); $('routine-form').reset(); });
+document.querySelectorAll('#routine-days .day-chip').forEach(chip => {
+  chip.addEventListener('click', () => chip.classList.toggle('active'));
+});
+$('routine-form').addEventListener('submit', e => {
   e.preventDefault();
   addRoutine({
-    title: document.getElementById('routine-title').value,
-    time: document.getElementById('routine-time').value,
-    emoji: document.getElementById('routine-emoji').value || '🔁'
+    title: $('routine-title').value,
+    time: $('routine-time').value,
+    emoji: $('routine-emoji').value || '🔁',
+    days: getSelectedDays()
   });
-  routineForm.reset();
-  routineForm.classList.add('hidden');
+  $('routine-form').reset();
+  document.querySelectorAll('#routine-days .day-chip').forEach(c => c.classList.add('active'));
+  $('routine-form').classList.add('hidden');
 });
+
+const cab = $('complete-all-btn');
+if (cab) cab.addEventListener('click', completeAllRoutines);
 
 function init() {
   loadTheme();
@@ -470,9 +526,16 @@ function init() {
   calYear = now.getFullYear();
   calMonth = now.getMonth();
   selectedDate = todayStr();
-  const dateInput = document.getElementById('date');
-  if (dateInput) dateInput.value = todayStr();
-  // Default landing: Today plan
+  if ($('date')) $('date').value = todayStr();
+  // migrate old storage keys once
+  try {
+    if (!localStorage.getItem(STORAGE_EVENTS) && localStorage.getItem('neu-planner-events')) {
+      events = JSON.parse(localStorage.getItem('neu-planner-events') || '[]');
+      routines = JSON.parse(localStorage.getItem('neu-planner-routines') || '[]');
+      doneMap = JSON.parse(localStorage.getItem('neu-planner-routine-done') || '{}');
+      saveEvents(); saveRoutines(); saveDone();
+    }
+  } catch (e) {}
   switchView('today');
 }
 init();
