@@ -18,7 +18,7 @@ let searchQuery = '';
 let currentView = 'today';
 let calYear, calMonth, selectedDate;
 
-const TITLE = { today: 'Today', calendar: 'Calendar', routines: 'Routines', events: 'Events' };
+const TITLE = { today: 'Today', calendar: 'Calendar', expenses: 'Expenses', routines: 'Routines', events: 'Events' };
 const RING = 2 * Math.PI * 30;
 const BS_MONTHS_NP = ['बैशाख','जेठ','असार','साउन','भदौ','असोज','कार्तिक','मंसिर','पुस','माघ','फागुन','चैत'];
 const BS_MONTHS_EN = ['Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'];
@@ -91,22 +91,38 @@ const BS_MONTH_DAYS = {
 
 /** AD (Date or YYYY-MM-DD) → { y, m, d } BS. Reference: 1943-04-14 AD = 2000-01-01 BS */
 function adToBs(adInput) {
-  let ad;
-  if (typeof adInput === 'string') ad = new Date(adInput + 'T00:00:00');
-  else ad = new Date(adInput.getFullYear(), adInput.getMonth(), adInput.getDate());
-  const ref = new Date(1943, 3, 14); // 1943-04-14
-  let diff = Math.floor((ad - ref) / 86400000);
-  if (diff < 0) return null;
-  let y = 2000, m = 0, d = 1;
-  while (true) {
-    const days = (BS_MONTH_DAYS[y] || BS_MONTH_DAYS[2080])[m];
-    if (diff < days) { d = diff + 1; break; }
-    diff -= days;
-    m++;
-    if (m > 11) { m = 0; y++; }
-    if (y > 2090) return null;
+  // Use UTC day numbers so local timezone/DST cannot shift a date by one day.
+  let year, month, day;
+  if (typeof adInput === 'string') {
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(adInput);
+    if (!match) return null;
+    year = Number(match[1]); month = Number(match[2]); day = Number(match[3]);
+  } else if (adInput instanceof Date && !Number.isNaN(adInput.getTime())) {
+    year = adInput.getFullYear(); month = adInput.getMonth() + 1; day = adInput.getDate();
+  } else return null;
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
+
+  // Verified calendar anchor: 2080-01-01 BS = 2023-04-14 AD.
+  let diff = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(2023, 3, 14)) / 86400000);
+  let y = 2080, m = 0;
+  if (diff >= 0) {
+    while (y <= 2090) {
+      const days = BS_MONTH_DAYS[y] && BS_MONTH_DAYS[y][m];
+      if (!days) return null;
+      if (diff < days) return { y, m, d: diff + 1 };
+      diff -= days;
+      if (++m === 12) { m = 0; y++; }
+    }
+    return null;
   }
-  return { y, m, d };
+  while (diff < 0) {
+    if (--m < 0) { m = 11; y--; }
+    const days = BS_MONTH_DAYS[y] && BS_MONTH_DAYS[y][m];
+    if (!days) return null;
+    diff += days;
+  }
+  return { y, m, d: diff + 1 };
 }
 
 function formatNepali(adStr) {
@@ -135,7 +151,7 @@ function formatTime12(t) {
 
 const $ = (id) => document.getElementById(id);
 const views = {
-  today: $('view-today'), calendar: $('view-calendar'),
+  today: $('view-today'), calendar: $('view-calendar'), expenses: $('view-expenses'),
   routines: $('view-routines'), events: $('view-events')
 };
 const navItems = document.querySelectorAll('.nav-item');
@@ -266,6 +282,7 @@ function switchView(name) {
   if (name === 'calendar') renderCalendar();
   if (name === 'routines') renderRoutines();
   if (name === 'today') renderToday();
+  if (name === 'expenses' && typeof window.renderExpenses === 'function') window.renderExpenses();
   if (name === 'events') renderEvents();
   window.scrollTo(0, 0);
 }
