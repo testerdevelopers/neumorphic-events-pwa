@@ -1,4 +1,4 @@
-const CACHE_NAME = 'check-pwa-v12';
+const CACHE_NAME = 'check-pwa-v13';
 const ASSETS = ['./','./index.html','./styles.css','./app.js','./expenses-addon.js','./manifest.json','./icons/icon.svg',];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
