@@ -98,9 +98,10 @@
   };
 
   function addExpense(data) {
+    if (!Number.isFinite(Number(data.amount)) || Number(data.amount) <= 0 || !data.date) return;
     expenses.unshift({
       id: generateId(),
-      amount: parseFloat(data.amount) || 0,
+      amount: Math.max(0, Number(data.amount) || 0),
       category: data.category || 'other',
       note: (data.note || '').trim(),
       date: data.date || todayStr(),
@@ -149,21 +150,7 @@
     updateCalcDisplay();
   }
 
-  document.querySelectorAll('.nav-item').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      if (btn.dataset.view === 'expenses') {
-        document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('active'); });
-        document.querySelectorAll('.nav-item').forEach(function (b) { b.classList.remove('active'); });
-        var ve = $('view-expenses');
-        if (ve) ve.classList.add('active');
-        btn.classList.add('active');
-        var pt = $('page-title');
-        if (pt) pt.textContent = 'Expenses';
-        window.renderExpenses();
-        window.scrollTo(0, 0);
-      }
-    });
-  });
+  // Navigation is centralized in app.js; keeping a second handler here caused view-state conflicts.
 
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-action="delete-expense"]');
