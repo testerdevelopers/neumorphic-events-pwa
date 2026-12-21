@@ -1,8 +1,6 @@
 /**
  * Neumorphic Planner PWA
- * Events + Calendar + Daily Routines
- * Inspired by: Structured, TickTick, Tiimo, Google Calendar
- * All data persists in localStorage
+ * Bottom nav (FB-style) · Default Today · Dark theme default
  */
 
 const STORAGE_EVENTS = 'neu-planner-events';
@@ -15,17 +13,25 @@ let routines = [];
 let routineDoneMap = {};
 let currentFilter = 'all';
 let searchQuery = '';
-let currentView = 'events';
+let currentView = 'today';
 let calYear, calMonth;
 let selectedDate = null;
 
+const TITLE_MAP = {
+  today: 'Today',
+  calendar: 'Calendar',
+  routines: 'Routines',
+  events: 'Events'
+};
+
 const views = {
-  events: document.getElementById('view-events'),
+  today: document.getElementById('view-today'),
   calendar: document.getElementById('view-calendar'),
   routines: document.getElementById('view-routines'),
-  today: document.getElementById('view-today')
+  events: document.getElementById('view-events')
 };
-const tabBtns = document.querySelectorAll('.tab');
+const navItems = document.querySelectorAll('.nav-item');
+const pageTitle = document.getElementById('page-title');
 const eventsList = document.getElementById('events-list');
 const emptyState = document.getElementById('empty-state');
 const eventForm = document.getElementById('event-form');
@@ -71,22 +77,25 @@ function saveRoutines() { localStorage.setItem(STORAGE_ROUTINES, JSON.stringify(
 function saveRoutineDone() { localStorage.setItem(STORAGE_ROUTINE_DONE, JSON.stringify(routineDoneMap)); }
 
 function loadTheme() {
-  const saved = localStorage.getItem(STORAGE_THEME) || 'light';
-  document.documentElement.setAttribute('data-theme', saved);
-  themeIcon.textContent = saved === 'dark' ? '☀' : '☾';
+  // Default dark unless user explicitly chose light
+  const saved = localStorage.getItem(STORAGE_THEME);
+  const theme = saved || 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  themeIcon.textContent = theme === 'dark' ? '☀' : '☾';
+  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#1a1d23' : '#e0e5ec';
 }
 function toggleTheme() {
   const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
   localStorage.setItem(STORAGE_THEME, next);
   themeIcon.textContent = next === 'dark' ? '☀' : '☾';
+  document.querySelector('meta[name="theme-color"]').content = next === 'dark' ? '#1a1d23' : '#e0e5ec';
 }
 
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-/** Local date YYYY-MM-DD (not UTC) */
 function todayStr() {
   const d = new Date();
   const y = d.getFullYear();
@@ -133,11 +142,16 @@ function setRoutineDone(id, done) {
 function switchView(name) {
   currentView = name;
   Object.keys(views).forEach(k => views[k].classList.toggle('active', k === name));
-  tabBtns.forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  navItems.forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  pageTitle.textContent = TITLE_MAP[name] || name;
+  document.title = 'Planner — ' + (TITLE_MAP[name] || name);
+
   if (name === 'calendar') renderCalendar();
   if (name === 'routines') renderRoutines();
   if (name === 'today') renderToday();
   if (name === 'events') renderEvents();
+
+  window.scrollTo(0, 0);
 }
 
 function getFilteredEvents() {
@@ -164,7 +178,7 @@ function getFilteredEvents() {
 function renderEventCard(event) {
   const timeDisplay = event.time ? ' · ' + event.time : '';
   return '<article class="event-card ' + (event.done ? 'done' : '') + '" data-id="' + event.id + '">' +
-    '<div class="event-header"><h3 class="event-title">' + escapeHtml(event.title) + '</h3></div>' +
+    '<h3 class="event-title">' + escapeHtml(event.title) + '</h3>' +
     '<span class="category-badge">' + escapeHtml(event.category || 'other') + '</span>' +
     '<div class="event-meta"><span>📅 ' + formatDate(event.date) + timeDisplay + '</span>' +
     (event.location ? '<span>📍 ' + escapeHtml(event.location) + '</span>' : '') + '</div>' +
@@ -298,9 +312,7 @@ function addEvent(data) {
     location: (data.location || '').trim(), category: data.category, notes: (data.notes || '').trim(),
     favorite: false, done: false, createdAt: new Date().toISOString()
   });
-  saveEvents(); renderEvents();
-  if (currentView === 'calendar') renderCalendar();
-  if (currentView === 'today') renderToday();
+  saveEvents(); refreshCurrent();
 }
 function updateEvent(id, data) {
   const idx = events.findIndex(e => e.id === id);
@@ -308,9 +320,7 @@ function updateEvent(id, data) {
   events[idx] = Object.assign({}, events[idx], data, {
     title: data.title.trim(), location: (data.location || '').trim(), notes: (data.notes || '').trim()
   });
-  saveEvents(); renderEvents();
-  if (currentView === 'calendar') renderCalendar();
-  if (currentView === 'today') renderToday();
+  saveEvents(); refreshCurrent();
 }
 function toggleFavorite(id) {
   const e = events.find(x => x.id === id);
@@ -338,30 +348,29 @@ function openEditModal(id) {
   editModal.classList.remove('hidden');
 }
 function closeEditModal() { editModal.classList.add('hidden'); }
+
 function refreshCurrent() {
   if (currentView === 'events') renderEvents();
   else if (currentView === 'calendar') { renderCalendar(); if (selectedDate) renderDayEvents(selectedDate); }
   else if (currentView === 'today') renderToday();
   else if (currentView === 'routines') renderRoutines();
 }
+
 function addRoutine(data) {
   routines.push({ id: generateId(), title: data.title.trim(), time: data.time || '', emoji: data.emoji || '🔁', createdAt: new Date().toISOString() });
-  saveRoutines(); renderRoutines();
-  if (currentView === 'today') renderToday();
+  saveRoutines(); refreshCurrent();
 }
 function deleteRoutine(id) {
   if (!confirm('Delete this routine?')) return;
   routines = routines.filter(r => r.id !== id);
-  saveRoutines(); renderRoutines();
-  if (currentView === 'today') renderToday();
+  saveRoutines(); refreshCurrent();
 }
 function toggleRoutine(id) {
   setRoutineDone(id, !isRoutineDoneToday(id));
-  if (currentView === 'routines') renderRoutines();
-  if (currentView === 'today') renderToday();
+  refreshCurrent();
 }
 
-tabBtns.forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+navItems.forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
 
 toggleFormBtn.addEventListener('click', () => {
   const isHidden = eventForm.classList.contains('hidden');
@@ -461,7 +470,9 @@ function init() {
   calYear = now.getFullYear();
   calMonth = now.getMonth();
   selectedDate = todayStr();
-  document.getElementById('date').value = todayStr();
-  renderEvents();
+  const dateInput = document.getElementById('date');
+  if (dateInput) dateInput.value = todayStr();
+  // Default landing: Today plan
+  switchView('today');
 }
 init();

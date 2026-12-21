@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#e0e5ec" />
+  <meta name="theme-color" content="#1a1d23" />
   <meta name="description" content="Events, Calendar & Daily Routines — neumorphic PWA. Data saves locally and works offline." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Events" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Planner" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/icon.svg" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
-  <title>Events · Calendar · Routines</title>
+  <title>Planner — Today</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -19,24 +19,84 @@
     <header class="header">
       <div class="logo">
         <span class="logo-icon">✦</span>
-        <h1>Planner</h1>
+        <h1 id="page-title">Today</h1>
       </div>
       <button id="theme-toggle" class="neu-btn icon-btn" aria-label="Toggle theme" title="Toggle light/dark">
-        <span id="theme-icon">☾</span>
+        <span id="theme-icon">☀</span>
       </button>
     </header>
 
-    <!-- Bottom-style top tabs -->
-    <nav class="tabs neu-card">
-      <button class="tab active" data-view="events">Events</button>
-      <button class="tab" data-view="calendar">Calendar</button>
-      <button class="tab" data-view="routines">Routines</button>
-      <button class="tab" data-view="today">Today</button>
-    </nav>
-
     <main class="main">
+      <!-- ========== TODAY VIEW (default) ========== -->
+      <section id="view-today" class="view active">
+        <div class="today-header">
+          <p class="section-desc" id="today-date-label">Loading…</p>
+        </div>
+        <div class="today-section">
+          <h3>📋 Events today</h3>
+          <div id="today-events" class="events-list"></div>
+          <p id="today-events-empty" class="empty-hint hidden">No events scheduled for today</p>
+        </div>
+        <div class="today-section">
+          <h3>🔁 Daily routines</h3>
+          <div id="today-routines" class="routines-list"></div>
+          <p id="today-routines-empty" class="empty-hint hidden">No routines yet — add some in Routines</p>
+        </div>
+      </section>
+
+      <!-- ========== CALENDAR VIEW ========== -->
+      <section id="view-calendar" class="view">
+        <div class="cal-header">
+          <button id="prev-month" class="neu-btn icon-btn">‹</button>
+          <h2 id="cal-month-label">Month Year</h2>
+          <button id="next-month" class="neu-btn icon-btn">›</button>
+        </div>
+        <div class="cal-weekdays">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+        <div id="cal-grid" class="cal-grid"></div>
+        <div class="cal-day-events">
+          <h3 id="selected-day-label">Select a day</h3>
+          <div id="day-events-list" class="events-list"></div>
+        </div>
+      </section>
+
+      <!-- ========== ROUTINES VIEW ========== -->
+      <section id="view-routines" class="view">
+        <p class="section-desc">Daily habits that reset every day</p>
+        <button id="toggle-routine-form" class="neu-btn full-width">+ Add Routine</button>
+
+        <form id="routine-form" class="event-form hidden">
+          <div class="form-group">
+            <label for="routine-title">Routine name</label>
+            <input type="text" id="routine-title" class="neu-input" placeholder="e.g. Morning stretch" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="routine-time">Preferred time</label>
+              <input type="time" id="routine-time" class="neu-input" />
+            </div>
+            <div class="form-group">
+              <label for="routine-emoji">Emoji</label>
+              <input type="text" id="routine-emoji" class="neu-input" placeholder="🏃" maxlength="2" />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="neu-btn primary">Save Routine</button>
+            <button type="button" id="cancel-routine-form" class="neu-btn">Cancel</button>
+          </div>
+        </form>
+
+        <div id="routines-list" class="routines-list"></div>
+        <div id="routines-empty" class="empty-state hidden">
+          <div class="empty-icon">🔁</div>
+          <p>No routines yet</p>
+          <p class="empty-hint">Add habits that repeat every day</p>
+        </div>
+      </section>
+
       <!-- ========== EVENTS VIEW ========== -->
-      <section id="view-events" class="view active">
+      <section id="view-events" class="view">
         <div class="search-box neu-inset">
           <span class="search-icon">⌕</span>
           <input type="text" id="search-input" placeholder="Search events..." autocomplete="off" />
@@ -44,7 +104,7 @@
         <div class="filters">
           <button class="filter-btn active" data-filter="all">All</button>
           <button class="filter-btn" data-filter="upcoming">Upcoming</button>
-          <button class="filter-btn" data-filter="favorites">★ Favorites</button>
+          <button class="filter-btn" data-filter="favorites">★ Fav</button>
           <button class="filter-btn" data-filter="done">Done</button>
         </div>
 
@@ -101,80 +161,27 @@
           <p class="empty-hint">Tap "+ Add New Event" to get started</p>
         </div>
       </section>
-
-      <!-- ========== CALENDAR VIEW ========== -->
-      <section id="view-calendar" class="view">
-        <div class="cal-header">
-          <button id="prev-month" class="neu-btn icon-btn">‹</button>
-          <h2 id="cal-month-label">Month Year</h2>
-          <button id="next-month" class="neu-btn icon-btn">›</button>
-        </div>
-        <div class="cal-weekdays">
-          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
-        </div>
-        <div id="cal-grid" class="cal-grid"></div>
-        <div class="cal-day-events">
-          <h3 id="selected-day-label">Select a day</h3>
-          <div id="day-events-list" class="events-list"></div>
-        </div>
-      </section>
-
-      <!-- ========== ROUTINES VIEW ========== -->
-      <section id="view-routines" class="view">
-        <p class="section-desc">Daily habits & routines that reset every day. Inspired by Tiimo & TickTick.</p>
-        <button id="toggle-routine-form" class="neu-btn full-width">+ Add Routine</button>
-
-        <form id="routine-form" class="event-form hidden">
-          <div class="form-group">
-            <label for="routine-title">Routine name</label>
-            <input type="text" id="routine-title" class="neu-input" placeholder="e.g. Morning stretch, Read 20 min" required />
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="routine-time">Preferred time</label>
-              <input type="time" id="routine-time" class="neu-input" />
-            </div>
-            <div class="form-group">
-              <label for="routine-emoji">Emoji</label>
-              <input type="text" id="routine-emoji" class="neu-input" placeholder="🏃" maxlength="2" />
-            </div>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="neu-btn primary">Save Routine</button>
-            <button type="button" id="cancel-routine-form" class="neu-btn">Cancel</button>
-          </div>
-        </form>
-
-        <div id="routines-list" class="routines-list"></div>
-        <div id="routines-empty" class="empty-state hidden">
-          <div class="empty-icon">🔁</div>
-          <p>No routines yet</p>
-          <p class="empty-hint">Add habits that repeat every day</p>
-        </div>
-      </section>
-
-      <!-- ========== TODAY VIEW ========== -->
-      <section id="view-today" class="view">
-        <div class="today-header">
-          <h2 id="today-date-label">Today</h2>
-          <p class="section-desc">Your schedule + routines for today</p>
-        </div>
-        <div class="today-section">
-          <h3>📋 Events today</h3>
-          <div id="today-events" class="events-list"></div>
-          <p id="today-events-empty" class="empty-hint hidden">No events scheduled for today</p>
-        </div>
-        <div class="today-section">
-          <h3>🔁 Daily routines</h3>
-          <div id="today-routines" class="routines-list"></div>
-          <p id="today-routines-empty" class="empty-hint hidden">No routines yet — add some in the Routines tab</p>
-        </div>
-      </section>
     </main>
 
-    <footer class="footer">
-      <p>Data saved locally • Works offline</p>
-    </footer>
+    <!-- Facebook-style bottom navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-view="today">
+        <span class="nav-icon">☀</span>
+        <span class="nav-label">Today</span>
+      </button>
+      <button class="nav-item" data-view="calendar">
+        <span class="nav-icon">📅</span>
+        <span class="nav-label">Calendar</span>
+      </button>
+      <button class="nav-item" data-view="routines">
+        <span class="nav-icon">🔁</span>
+        <span class="nav-label">Routines</span>
+      </button>
+      <button class="nav-item" data-view="events">
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">Events</span>
+      </button>
+    </nav>
   </div>
 
   <!-- Edit Event Modal -->
