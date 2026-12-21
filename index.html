@@ -2,12 +2,14 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#1a1d23" />
-  <meta name="description" content="ROUTINE — habits, calendar, expenses & events. Works offline." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ROUTINE" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="description" content="ROUTINE — habits, calendar, expenses & events. Works offline." />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/icon.svg" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
@@ -52,9 +54,7 @@
           <div class="progress-info">
             <div class="progress-title">Today's progress</div>
             <div id="progress-detail" class="progress-detail">0 of 0 routines done</div>
-            <div id="streak-badge" class="streak-badge hidden">
-              <span id="streak-count">0 day streak</span>
-            </div>
+            <div id="streak-badge" class="streak-badge hidden"><span id="streak-count">0 day streak</span></div>
           </div>
         </div>
         <div class="today-section">
@@ -111,7 +111,7 @@
             <div class="expense-limit-wrap">
               <div class="expense-label">Monthly limit</div>
               <div class="limit-edit">
-                <input type="number" id="expense-limit-input" class="neu-input limit-input" min="1" value="1000" />
+                <input type="number" id="expense-limit-input" class="neu-input limit-input" min="1" value="1000" inputmode="decimal" />
                 <button type="button" id="save-limit-btn" class="neu-btn icon-btn" title="Save limit">✓</button>
               </div>
             </div>
@@ -147,7 +147,7 @@
           <div class="form-row">
             <div class="form-group">
               <label for="expense-amount">Amount</label>
-              <input type="number" id="expense-amount" class="neu-input" placeholder="0" min="0" step="0.01" required />
+              <input type="number" id="expense-amount" class="neu-input" placeholder="0" min="0" step="0.01" required inputmode="decimal" />
             </div>
             <div class="form-group">
               <label for="expense-date">Date</label>
@@ -256,22 +256,15 @@
             <div class="form-group">
               <label for="category">Category</label>
               <select id="category" class="neu-input">
-                <option value="social">Social</option>
-                <option value="work">Work</option>
-                <option value="music">Music</option>
-                <option value="sports">Sports</option>
-                <option value="food">Food</option>
-                <option value="outdoors">Outdoors</option>
-                <option value="arts">Arts</option>
-                <option value="other">Other</option>
+                <option value="social">Social</option><option value="work">Work</option><option value="music">Music</option>
+                <option value="sports">Sports</option><option value="food">Food</option><option value="outdoors">Outdoors</option>
+                <option value="arts">Arts</option><option value="other">Other</option>
               </select>
             </div>
             <div class="form-group">
               <label for="priority">Priority</label>
               <select id="priority" class="neu-input">
-                <option value="normal">Normal</option>
-                <option value="high">High</option>
-                <option value="low">Low</option>
+                <option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option>
               </select>
             </div>
           </div>
@@ -348,11 +341,12 @@
   </div>
 
   <script src="app.js"></script>
+  <script src="nepali-fix.js"></script>
   <script src="expenses-addon.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
       });
     }
   </script>
