@@ -89,12 +89,12 @@ const BS_MONTH_DAYS = {
 2090:[30,32,31,32,31,30,30,30,29,30,29,31]
 };
 
-/** AD (Date or YYYY-MM-DD) → { y, m, d } BS. Reference: 1943-04-14 AD = 2000-01-01 BS */
+/** AD (Date or YYYY-MM-DD) → { y, m, d } BS. Reference: 2023-04-14 AD = 2080-01-01 BS. */
 function adToBs(adInput) {
   // Use UTC day numbers so local timezone/DST cannot shift a date by one day.
   let year, month, day;
   if (typeof adInput === 'string') {
-    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(adInput);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(adInput);
     if (!match) return null;
     year = Number(match[1]); month = Number(match[2]); day = Number(match[3]);
   } else if (adInput instanceof Date && !Number.isNaN(adInput.getTime())) {
@@ -305,12 +305,12 @@ function renderEventCard(e) {
 }
 
 function getFilteredEvents() {
-  let list = [...events];
+  let list = [...events].filter(e => e && typeof e === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(e.date || '')));
   if (searchQuery.trim()) {
     const q = searchQuery.toLowerCase();
     list = list.filter(e =>
-      e.title.toLowerCase().includes(q) || (e.location||'').toLowerCase().includes(q) ||
-      (e.notes||'').toLowerCase().includes(q) || (e.category||'').toLowerCase().includes(q)
+      String(e.title || '').toLowerCase().includes(q) || String(e.location || '').toLowerCase().includes(q) ||
+      String(e.notes || '').toLowerCase().includes(q) || String(e.category || '').toLowerCase().includes(q)
     );
   }
   if (currentFilter === 'upcoming') list = list.filter(isUpcoming);
@@ -356,7 +356,7 @@ function renderCalendar() {
   const today = todayStr();
   let html = '';
   const prevLast = new Date(calYear, calMonth, 0).getDate();
-  for (let i = startDay - 1; i >= 0; i--) html += '<div class="cal-day other-month">' + (prevLast - i) + '</div>';
+  for (let i = startDay - 1; i >= 0; i--) html += '<span class="cal-day other-month" aria-hidden="true">' + (prevLast - i) + '</span>';
   for (let d = 1; d <= daysInMonth; d++) {
     const ds = prefix + '-' + String(d).padStart(2,'0');
     const cls = ['cal-day'];
@@ -364,11 +364,11 @@ function renderCalendar() {
     if (selectedDate === ds) cls.push('selected');
     if (countMap[ds]) cls.push('has-events');
     if (isOffDay(ds)) cls.push('off-day');
-    html += '<div class="' + cls.join(' ') + '" data-date="' + ds + '">' + d + '</div>';
+    html += '<button type="button" class="' + cls.join(' ') + '" data-date="' + ds + '" aria-label="' + formatDateShort(ds) + '" aria-pressed="' + (selectedDate === ds) + '">' + d + '</button>';
   }
   const total = startDay + daysInMonth;
   const rem = total % 7 === 0 ? 0 : 7 - (total % 7);
-  for (let i = 1; i <= rem; i++) html += '<div class="cal-day other-month">' + i + '</div>';
+  for (let i = 1; i <= rem; i++) html += '<span class="cal-day other-month" aria-hidden="true">' + i + '</span>';
   $('cal-grid').innerHTML = html;
   $('cal-grid').querySelectorAll('.cal-day[data-date]').forEach(el => {
     el.addEventListener('click', () => {
@@ -484,7 +484,8 @@ function renderToday() {
 }
 
 function refreshCurrent() {
-  if (currentView === 'events') renderEvents();
+  if (currentView === 'expenses' && typeof window.renderExpenses === 'function') window.renderExpenses();
+  else if (currentView === 'events') renderEvents();
   else if (currentView === 'calendar') { renderCalendar(); if (selectedDate) renderDayEvents(selectedDate); }
   else if (currentView === 'today') renderToday();
   else if (currentView === 'routines') renderRoutines();
@@ -623,10 +624,12 @@ $('edit-modal').addEventListener('click', e => { if (e.target === $('edit-modal'
 
 $('prev-month').addEventListener('click', () => {
   calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; }
+  selectedDate = calYear + '-' + String(calMonth + 1).padStart(2, '0') + '-01';
   renderCalendar();
 });
 $('next-month').addEventListener('click', () => {
   calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; }
+  selectedDate = calYear + '-' + String(calMonth + 1).padStart(2, '0') + '-01';
   renderCalendar();
 });
 
@@ -644,11 +647,18 @@ document.querySelectorAll('#routine-days .day-chip').forEach(chip => {
 });
 $('routine-form').addEventListener('submit', e => {
   e.preventDefault();
+  const selectedDays = getSelectedDays();
+  if (!selectedDays.length) {
+    $('routine-days').setAttribute('aria-label', 'Choose at least one day');
+    $('routine-days').classList.add('needs-days');
+    return;
+  }
+  $('routine-days').classList.remove('needs-days');
   addRoutine({
     title: $('routine-title').value,
     time: $('routine-time').value,
     emoji: $('routine-emoji').value || '🔁',
-    days: getSelectedDays()
+    days: selectedDays
   });
   $('routine-form').reset();
   document.querySelectorAll('#routine-days .day-chip').forEach(c => c.classList.add('active'));
