@@ -1,17 +1,23 @@
 {
-  "name": "ROUTINE — Habits, Calendar & Events",
-  "short_name": "ROUTINE",
-  "description": "Build daily habits, plan events, and track your streak. Soft neumorphic UI. Works offline.",
+  "name": "CHECK — Daily Planner",
+  "short_name": "CHECK",
+  "description": "CHECK — your daily planner for habits, calendar, expenses and events.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#1a1d23",
   "theme_color": "#1a1d23",
   "orientation": "portrait-primary",
   "icons": [
-    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ],
-  "categories": ["lifestyle", "productivity"],
+  "categories": [
+    "lifestyle",
+    "productivity"
+  ],
   "lang": "en"
 }
