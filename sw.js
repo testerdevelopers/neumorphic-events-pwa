@@ -1,11 +1,12 @@
 /* Service Worker for Neumorphic Events PWA */
-const CACHE_NAME = 'events-pwa-v1';
+const CACHE_NAME = 'events-pwa-v2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.json',
+  './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
@@ -32,10 +33,8 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(event.request).then((cached) => {
       return cached || fetch(event.request).then((response) => {
-        // Optionally cache new requests
         return response;
       }).catch(() => {
-        // Offline fallback
         if (event.request.mode === 'navigate') {
           return caches.match('./index.html');
         }
