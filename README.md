@@ -1,50 +1,43 @@
-# Neumorphic Planner PWA
+# ROUTINE
 
-A beautiful **Progressive Web App** for Events, Calendar & Daily Routines.
+A soft **neumorphic** Progressive Web App for daily habits, calendar, and events.
 
-Inspired by popular apps like **Structured**, **TickTick**, **Tiimo**, **Google Calendar**, and **Fantastical**.
+**Live:** https://testerdevelopers.github.io/neumorphic-events-pwa/
 
 ## Features
 
-### 📅 Events
-- Add, edit, delete events
-- Categories, location, notes, date & time
-- Favorites & mark as done
-- Search + filters (All / Upcoming / Favorites / Done)
+### Today (default on open)
+- Today's events + routines in one place
+- **Progress ring** — % of routines completed today
+- **Streak counter** — consecutive perfect days
+- Complete all routines in one tap
 
-### 🗓️ Calendar
-- Full month grid with event indicators
-- Click any day to see its events
-- Navigate months easily
+### Calendar
+- Month grid with event dots
+- Tap a day to see its events
 - Today highlighted
 
-### 🔁 Daily Routines
-- Create recurring daily habits (morning stretch, read, meditate…)
-- Check them off each day (resets daily)
-- Preferred time + emoji support
-- Inspired by Tiimo & TickTick habits
+### Routines
+- Daily habits with preferred time + emoji
+- **Day-of-week picker** (e.g. weekdays only)
+- Per-habit **streak** (🔥)
+- Check off each day (resets daily)
 
-### ☀️ Today View
-- Combined view of today’s events + routines
-- Perfect daily overview (like Structured’s timeline concept)
+### Events
+- Title, date, time, location, category, notes
+- **Priority** (high / normal / low)
+- Favorites, mark done, search & filters
 
-### Core
-- Soft **neumorphic** UI (light & dark mode)
-- **Data persists** on refresh via `localStorage`
-- Works **offline** (Service Worker)
-- Installable as PWA
-
-## Live Demo
-
-Enable GitHub Pages (Settings → Pages → Deploy from `main` branch):
-
-`https://testerdevelopers.github.io/neumorphic-events-pwa/`
+### Design
+- Custom SVG icons matching the theme
+- Facebook-style **bottom navigation**
+- **Dark theme by default** (toggle available)
+- Data saved in `localStorage` — survives refresh
+- Offline via Service Worker
 
 ## Tech
 
-- Vanilla HTML / CSS / JavaScript
-- Neumorphic design system
-- Service Worker + Web App Manifest
+Vanilla HTML / CSS / JS · PWA manifest · Service Worker
 
 ## License
 
