@@ -1,7 +1,7 @@
 {
-  "name": "Events & Things To Do",
-  "short_name": "Events",
-  "description": "Discover and manage events & things to do with a soft neumorphic interface. Works offline.",
+  "name": "Planner — Events, Calendar & Routines",
+  "short_name": "Planner",
+  "description": "Events, Calendar and Daily Routines with a soft neumorphic interface. Works offline.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#e0e5ec",

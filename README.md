@@ -1,46 +1,50 @@
-# Neumorphic Events PWA
+# Neumorphic Planner PWA
 
-A beautiful **Progressive Web App** for discovering and managing events & things to do.
+A beautiful **Progressive Web App** for Events, Calendar & Daily Routines.
+
+Inspired by popular apps like **Structured**, **TickTick**, **Tiimo**, **Google Calendar**, and **Fantastical**.
 
 ## Features
 
--  Soft **neumorphic** UI (light & dark mode)
--  Add, edit, delete events
--  Categories, location, notes, date & time
--  Favorites & mark as done
--  Search & filter (All / Upcoming / Favorites / Done)
--  **Data persists** on refresh via `localStorage`
--  Works **offline** (Service Worker + Cache)
--  Installable on mobile & desktop
+### 📅 Events
+- Add, edit, delete events
+- Categories, location, notes, date & time
+- Favorites & mark as done
+- Search + filters (All / Upcoming / Favorites / Done)
+
+### 🗓️ Calendar
+- Full month grid with event indicators
+- Click any day to see its events
+- Navigate months easily
+- Today highlighted
+
+### 🔁 Daily Routines
+- Create recurring daily habits (morning stretch, read, meditate…)
+- Check them off each day (resets daily)
+- Preferred time + emoji support
+- Inspired by Tiimo & TickTick habits
+
+### ☀️ Today View
+- Combined view of today’s events + routines
+- Perfect daily overview (like Structured’s timeline concept)
+
+### Core
+- Soft **neumorphic** UI (light & dark mode)
+- **Data persists** on refresh via `localStorage`
+- Works **offline** (Service Worker)
+- Installable as PWA
 
 ## Live Demo
 
-Once GitHub Pages is enabled, the app will be available at:
+Enable GitHub Pages (Settings → Pages → Deploy from `main` branch):
 
 `https://testerdevelopers.github.io/neumorphic-events-pwa/`
 
-## How to use
-
-1. Open the site (or install as PWA).
-2. Tap **+ Add New Event** and fill in the details.
-3. Your events are automatically saved to the browser’s local storage — they survive page refreshes and even offline use.
-4. Use the search bar and filter chips to find what you need.
-5. Toggle light/dark theme with the moon/sun button.
-
-## Tech Stack
+## Tech
 
 - Vanilla HTML / CSS / JavaScript
-- Neumorphic design system (soft shadows)
-- Service Worker for offline support
-- Web App Manifest for installability
-
-## Local Development
-
-Just open `index.html` in a browser, or serve the folder with any static server:
-
-```bash
-npx serve .
-```
+- Neumorphic design system
+- Service Worker + Web App Manifest
 
 ## License
 
