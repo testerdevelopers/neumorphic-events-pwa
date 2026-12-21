@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1a1d23" />
-  <meta name="description" content="ROUTINE — daily habits, calendar & events with Nepali dates. Works offline." />
+  <meta name="description" content="ROUTINE — habits, calendar, expenses & events. Works offline." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ROUTINE" />
@@ -38,11 +38,9 @@
     </header>
 
     <main class="main">
-      <!-- TODAY -->
       <section id="view-today" class="view active">
         <p class="section-desc" id="today-date-label">—</p>
         <p class="nepali-date" id="today-nepali-label">—</p>
-
         <div class="progress-card neu-card">
           <div class="progress-ring-wrap">
             <svg class="progress-ring" viewBox="0 0 72 72" width="72" height="72">
@@ -55,20 +53,15 @@
             <div class="progress-title">Today's progress</div>
             <div id="progress-detail" class="progress-detail">0 of 0 routines done</div>
             <div id="streak-badge" class="streak-badge hidden">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="#fdcb6e"><path d="M12 2C12 2 8 8 8 12a4 4 0 0 0 8 0c0-4-4-10-4-10z"/></svg>
               <span id="streak-count">0 day streak</span>
             </div>
           </div>
         </div>
-
         <div class="today-section">
-          <div class="section-head">
-            <h3>Events today</h3>
-          </div>
+          <div class="section-head"><h3>Events today</h3></div>
           <div id="today-events" class="events-list"></div>
           <p id="today-events-empty" class="empty-hint hidden">No events scheduled for today</p>
         </div>
-
         <div class="today-section">
           <div class="section-head">
             <h3>Daily routines</h3>
@@ -79,28 +72,21 @@
         </div>
       </section>
 
-      <!-- CALENDAR -->
       <section id="view-calendar" class="view">
         <div class="cal-header">
-          <button id="prev-month" class="neu-btn icon-btn" aria-label="Previous month">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
-          </button>
+          <button id="prev-month" class="neu-btn icon-btn" aria-label="Previous">‹</button>
           <div class="cal-title-wrap">
             <h2 id="cal-month-label">Month Year</h2>
             <p id="cal-nepali-range" class="cal-nepali-range">—</p>
           </div>
-          <button id="next-month" class="neu-btn icon-btn" aria-label="Next month">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
-          </button>
+          <button id="next-month" class="neu-btn icon-btn" aria-label="Next">›</button>
         </div>
         <div class="cal-legend">
           <span class="legend-item"><i class="dot today-dot"></i> Today</span>
           <span class="legend-item"><i class="dot event-dot"></i> Events</span>
           <span class="legend-item"><i class="dot off-dot"></i> Off day</span>
         </div>
-        <div class="cal-weekdays">
-          <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
-        </div>
+        <div class="cal-weekdays"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
         <div id="cal-grid" class="cal-grid"></div>
         <div class="cal-day-events">
           <div class="cal-day-header">
@@ -114,18 +100,94 @@
         </div>
       </section>
 
-      <!-- ROUTINES -->
+      <section id="view-expenses" class="view">
+        <p class="section-desc" id="expense-month-label">This month</p>
+        <div class="expense-summary neu-card">
+          <div class="expense-summary-row">
+            <div>
+              <div class="expense-label">Spent</div>
+              <div id="expense-spent" class="expense-spent">0</div>
+            </div>
+            <div class="expense-limit-wrap">
+              <div class="expense-label">Monthly limit</div>
+              <div class="limit-edit">
+                <input type="number" id="expense-limit-input" class="neu-input limit-input" min="1" value="1000" />
+                <button type="button" id="save-limit-btn" class="neu-btn icon-btn" title="Save limit">✓</button>
+              </div>
+            </div>
+          </div>
+          <div class="budget-bar-wrap"><div id="budget-bar" class="budget-bar"></div></div>
+          <div id="expense-remaining" class="expense-remaining">1000 left</div>
+        </div>
+        <div class="calc-card neu-card">
+          <div class="calc-display" id="calc-display">0</div>
+          <div class="calc-grid">
+            <button type="button" class="calc-btn" data-calc="7">7</button>
+            <button type="button" class="calc-btn" data-calc="8">8</button>
+            <button type="button" class="calc-btn" data-calc="9">9</button>
+            <button type="button" class="calc-btn op" data-calc="/">÷</button>
+            <button type="button" class="calc-btn" data-calc="4">4</button>
+            <button type="button" class="calc-btn" data-calc="5">5</button>
+            <button type="button" class="calc-btn" data-calc="6">6</button>
+            <button type="button" class="calc-btn op" data-calc="*">×</button>
+            <button type="button" class="calc-btn" data-calc="1">1</button>
+            <button type="button" class="calc-btn" data-calc="2">2</button>
+            <button type="button" class="calc-btn" data-calc="3">3</button>
+            <button type="button" class="calc-btn op" data-calc="-">−</button>
+            <button type="button" class="calc-btn" data-calc="0">0</button>
+            <button type="button" class="calc-btn" data-calc=".">.</button>
+            <button type="button" class="calc-btn" data-calc="C">C</button>
+            <button type="button" class="calc-btn op" data-calc="+">+</button>
+            <button type="button" class="calc-btn eq" data-calc="=">=</button>
+            <button type="button" class="calc-btn use" data-calc="use">Use</button>
+          </div>
+        </div>
+        <button id="toggle-expense-form" class="neu-btn full-width primary-outline">+ Add Expense</button>
+        <form id="expense-form" class="event-form hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="expense-amount">Amount</label>
+              <input type="number" id="expense-amount" class="neu-input" placeholder="0" min="0" step="0.01" required />
+            </div>
+            <div class="form-group">
+              <label for="expense-date">Date</label>
+              <input type="date" id="expense-date" class="neu-input" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="expense-category">Category</label>
+            <select id="expense-category" class="neu-input">
+              <option value="food">Food</option>
+              <option value="transport">Transport</option>
+              <option value="bills">Bills</option>
+              <option value="shopping">Shopping</option>
+              <option value="health">Health</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="expense-note">Note</label>
+            <input type="text" id="expense-note" class="neu-input" placeholder="Optional note" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="neu-btn primary">Save</button>
+            <button type="button" id="cancel-expense-form" class="neu-btn">Cancel</button>
+          </div>
+        </form>
+        <div id="expenses-list" class="expenses-list"></div>
+        <div id="expenses-empty" class="empty-state hidden">
+          <p>No expenses this month</p>
+          <p class="empty-hint">Track spending against your monthly limit</p>
+        </div>
+      </section>
+
       <section id="view-routines" class="view">
         <p class="section-desc">Build habits. Track streaks. Stay consistent.</p>
-        <button id="toggle-routine-form" class="neu-btn full-width primary-outline">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-          Add Routine
-        </button>
-
+        <button id="toggle-routine-form" class="neu-btn full-width primary-outline">+ Add Routine</button>
         <form id="routine-form" class="event-form hidden">
           <div class="form-group">
             <label for="routine-title">Name</label>
-            <input type="text" id="routine-title" class="neu-input" placeholder="Morning stretch, Read 20 min…" required />
+            <input type="text" id="routine-title" class="neu-input" placeholder="Morning stretch…" required />
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -154,18 +216,12 @@
             <button type="button" id="cancel-routine-form" class="neu-btn">Cancel</button>
           </div>
         </form>
-
         <div id="routines-list" class="routines-list"></div>
-        <div id="routines-empty" class="empty-state hidden">
-          <p>No routines yet</p>
-          <p class="empty-hint">Add habits that repeat every day</p>
-        </div>
+        <div id="routines-empty" class="empty-state hidden"><p>No routines yet</p></div>
       </section>
 
-      <!-- EVENTS -->
       <section id="view-events" class="view">
         <div class="search-box neu-inset">
-          <svg class="search-icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
           <input type="text" id="search-input" placeholder="Search events…" autocomplete="off" />
         </div>
         <div class="filters">
@@ -174,16 +230,13 @@
           <button class="filter-btn" data-filter="favorites">★ Fav</button>
           <button class="filter-btn" data-filter="done">Done</button>
         </div>
-
         <button id="toggle-form" class="neu-btn full-width primary-outline" style="margin: 0.9rem 0;">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
           <span id="form-toggle-text">Add Event</span>
         </button>
-
         <form id="event-form" class="event-form hidden">
           <div class="form-group">
             <label for="title">Title</label>
-            <input type="text" id="title" class="neu-input" placeholder="What's happening?" required />
+            <input type="text" id="title" class="neu-input" required />
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -197,7 +250,7 @@
           </div>
           <div class="form-group">
             <label for="location">Location</label>
-            <input type="text" id="location" class="neu-input" placeholder="Where?" />
+            <input type="text" id="location" class="neu-input" />
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -224,19 +277,15 @@
           </div>
           <div class="form-group">
             <label for="notes">Notes</label>
-            <textarea id="notes" class="neu-input" rows="2" placeholder="Details…"></textarea>
+            <textarea id="notes" class="neu-input" rows="2"></textarea>
           </div>
           <div class="form-actions">
             <button type="submit" class="neu-btn primary">Save</button>
             <button type="button" id="cancel-form" class="neu-btn">Cancel</button>
           </div>
         </form>
-
         <div id="events-list" class="events-list"></div>
-        <div id="empty-state" class="empty-state hidden">
-          <p>No events yet</p>
-          <p class="empty-hint">Tap Add Event to get started</p>
-        </div>
+        <div id="empty-state" class="empty-state hidden"><p>No events yet</p></div>
       </section>
     </main>
 
@@ -248,6 +297,10 @@
       <button class="nav-item" data-view="calendar" aria-label="Calendar">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
         <span class="nav-label">Calendar</span>
+      </button>
+      <button class="nav-item" data-view="expenses" aria-label="Expenses">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span class="nav-label">Expenses</span>
       </button>
       <button class="nav-item" data-view="routines" aria-label="Routines">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 0 1 14.93-4M20 12a8 8 0 0 1-14.93 4"/><path d="M19 5v4h-4M5 19v-4h4"/></svg>
@@ -265,51 +318,27 @@
       <h2>Edit Event</h2>
       <form id="edit-form">
         <input type="hidden" id="edit-id" />
-        <div class="form-group">
-          <label for="edit-title">Title</label>
-          <input type="text" id="edit-title" class="neu-input" required />
-        </div>
+        <div class="form-group"><label for="edit-title">Title</label><input type="text" id="edit-title" class="neu-input" required /></div>
         <div class="form-row">
-          <div class="form-group">
-            <label for="edit-date">Date</label>
-            <input type="date" id="edit-date" class="neu-input" required />
-          </div>
-          <div class="form-group">
-            <label for="edit-time">Time</label>
-            <input type="time" id="edit-time" class="neu-input" />
-          </div>
+          <div class="form-group"><label for="edit-date">Date</label><input type="date" id="edit-date" class="neu-input" required /></div>
+          <div class="form-group"><label for="edit-time">Time</label><input type="time" id="edit-time" class="neu-input" /></div>
         </div>
-        <div class="form-group">
-          <label for="edit-location">Location</label>
-          <input type="text" id="edit-location" class="neu-input" />
-        </div>
+        <div class="form-group"><label for="edit-location">Location</label><input type="text" id="edit-location" class="neu-input" /></div>
         <div class="form-row">
-          <div class="form-group">
-            <label for="edit-category">Category</label>
+          <div class="form-group"><label for="edit-category">Category</label>
             <select id="edit-category" class="neu-input">
-              <option value="social">Social</option>
-              <option value="work">Work</option>
-              <option value="music">Music</option>
-              <option value="sports">Sports</option>
-              <option value="food">Food</option>
-              <option value="outdoors">Outdoors</option>
-              <option value="arts">Arts</option>
-              <option value="other">Other</option>
+              <option value="social">Social</option><option value="work">Work</option><option value="music">Music</option>
+              <option value="sports">Sports</option><option value="food">Food</option><option value="outdoors">Outdoors</option>
+              <option value="arts">Arts</option><option value="other">Other</option>
             </select>
           </div>
-          <div class="form-group">
-            <label for="edit-priority">Priority</label>
+          <div class="form-group"><label for="edit-priority">Priority</label>
             <select id="edit-priority" class="neu-input">
-              <option value="normal">Normal</option>
-              <option value="high">High</option>
-              <option value="low">Low</option>
+              <option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option>
             </select>
           </div>
         </div>
-        <div class="form-group">
-          <label for="edit-notes">Notes</label>
-          <textarea id="edit-notes" class="neu-input" rows="2"></textarea>
-        </div>
+        <div class="form-group"><label for="edit-notes">Notes</label><textarea id="edit-notes" class="neu-input" rows="2"></textarea></div>
         <div class="form-actions">
           <button type="submit" class="neu-btn primary">Update</button>
           <button type="button" id="close-modal" class="neu-btn">Cancel</button>
