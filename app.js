@@ -1,16 +1,17 @@
 /**
- * ROUTINE — habits, calendar, events
- * Dark default · bottom nav · localStorage
+ * ROUTINE — 12h time · Nepali (BS) dates · Off days
  */
 const STORAGE_EVENTS = 'routine-events-v1';
 const STORAGE_ROUTINES = 'routine-habits-v1';
 const STORAGE_DONE = 'routine-done-v1';
 const STORAGE_STREAK = 'routine-streak-v1';
 const STORAGE_THEME = 'routine-theme-v1';
+const STORAGE_OFF = 'routine-off-days-v1';
 
 let events = [];
 let routines = [];
 let doneMap = {};
+let offDays = {}; // { 'YYYY-MM-DD': true }
 let streakData = { current: 0, lastDate: null };
 let currentFilter = 'all';
 let searchQuery = '';
@@ -18,7 +19,119 @@ let currentView = 'today';
 let calYear, calMonth, selectedDate;
 
 const TITLE = { today: 'Today', calendar: 'Calendar', routines: 'Routines', events: 'Events' };
-const RING = 2 * Math.PI * 30; // r=30
+const RING = 2 * Math.PI * 30;
+const BS_MONTHS_NP = ['बैशाख','जेठ','असार','साउन','भदौ','असोज','कार्तिक','मंसिर','पुस','माघ','फागुन','चैत'];
+const BS_MONTHS_EN = ['Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'];
+
+/* Nepali BS calendar data: days in each month for BS years 1970–2090
+   Index 0 = Baisakh ... 11 = Chaitra. Source: standard Nepali calendar tables. */
+const BS_MONTH_DAYS = {
+1970:[31,31,32,31,31,31,30,29,30,29,30,30],1971:[31,31,32,31,32,30,30,29,30,29,30,30],
+1972:[31,32,31,32,31,30,30,30,29,29,30,31],1973:[30,32,31,32,31,30,30,30,29,30,29,31],
+1974:[31,31,32,31,31,31,30,29,30,29,30,30],1975:[31,31,32,32,31,30,30,29,30,29,30,30],
+1976:[31,32,31,32,31,30,30,30,29,29,30,31],1977:[30,32,31,32,31,30,30,30,29,30,29,31],
+1978:[31,31,32,31,31,31,30,29,30,29,30,30],1979:[31,31,32,32,31,30,30,29,30,29,30,30],
+1980:[31,32,31,32,31,30,30,30,29,29,30,31],1981:[31,31,32,31,31,31,30,29,30,29,30,30],
+1982:[31,31,32,32,31,30,30,29,30,29,30,30],1983:[31,32,31,32,31,30,30,30,29,29,30,31],
+1984:[31,31,32,31,31,31,30,29,30,29,30,30],1985:[31,31,32,32,31,30,30,29,30,29,30,30],
+1986:[31,32,31,32,31,30,30,30,29,29,30,31],1987:[31,31,32,31,31,31,30,29,30,29,30,30],
+1988:[31,31,32,32,31,30,30,29,30,29,30,30],1989:[31,32,31,32,31,30,30,30,29,29,30,31],
+1990:[31,31,32,31,31,31,30,29,30,29,30,30],1991:[31,31,32,32,31,30,30,29,30,29,30,30],
+1992:[31,32,31,32,31,30,30,30,29,29,30,31],1993:[31,31,32,31,31,31,30,29,30,29,30,30],
+1994:[31,31,32,32,31,30,30,29,30,29,30,30],1995:[31,32,31,32,31,30,30,29,30,29,30,30],
+1996:[31,32,31,32,31,30,30,30,29,29,30,31],1997:[31,31,32,31,31,31,30,29,30,29,30,30],
+1998:[31,31,32,31,31,31,30,29,30,29,30,30],1999:[31,32,31,32,31,30,30,30,29,29,30,31],
+2000:[30,32,31,32,31,30,30,30,29,30,29,31],2001:[31,31,32,31,31,31,30,29,30,29,30,30],
+2002:[31,31,32,32,31,30,30,29,30,29,30,30],2003:[31,32,31,32,31,30,30,30,29,29,30,31],
+2004:[30,32,31,32,31,30,30,30,29,30,29,31],2005:[31,31,32,31,31,31,30,29,30,29,30,30],
+2006:[31,31,32,32,31,30,30,29,30,29,30,30],2007:[31,32,31,32,31,30,30,30,29,29,30,31],
+2008:[31,31,32,31,31,31,30,29,30,29,30,30],2009:[31,31,32,32,31,30,30,29,30,29,30,30],
+2010:[31,32,31,32,31,30,30,30,29,29,30,31],2011:[31,31,32,31,31,31,30,29,30,29,30,30],
+2012:[31,31,32,32,31,30,30,29,30,29,30,30],2013:[31,32,31,32,31,30,30,30,29,29,30,31],
+2014:[31,31,32,31,31,31,30,29,30,29,30,30],2015:[31,31,32,32,31,30,30,29,30,29,30,30],
+2016:[31,32,31,32,31,30,30,30,29,29,30,31],2017:[31,31,32,31,31,31,30,29,30,29,30,30],
+2018:[31,31,32,32,31,30,30,29,30,29,30,30],2019:[31,32,31,32,31,30,30,30,29,30,29,31],
+2020:[31,31,32,31,31,31,30,29,30,29,30,30],2021:[31,31,32,32,31,30,30,29,30,29,30,30],
+2022:[31,32,31,32,31,30,30,30,29,29,30,30],2023:[31,32,31,32,31,30,30,30,29,30,29,31],
+2024:[31,31,32,31,31,31,30,29,30,29,30,30],2025:[31,31,32,32,31,30,30,29,30,29,30,30],
+2026:[31,32,31,32,31,30,30,30,29,29,30,31],2027:[30,32,31,32,31,30,30,30,29,30,29,31],
+2028:[31,31,32,31,31,31,30,29,30,29,30,30],2029:[31,31,32,32,31,30,30,29,30,29,30,30],
+2030:[31,32,31,32,31,30,30,30,29,29,30,31],2031:[30,32,31,32,31,30,30,30,29,30,29,31],
+2032:[31,31,32,31,31,31,30,29,30,29,30,30],2033:[31,31,32,32,31,30,30,29,30,29,30,30],
+2034:[31,32,31,32,31,30,30,30,29,29,30,31],2035:[30,32,31,32,31,31,29,30,29,30,29,31],
+2036:[31,31,32,31,31,31,30,29,30,29,30,30],2037:[31,31,32,32,31,30,30,29,30,29,30,30],
+2038:[31,32,31,32,31,30,30,30,29,29,30,31],2039:[31,31,32,31,31,31,30,29,30,29,30,30],
+2040:[31,31,32,32,31,30,30,29,30,29,30,30],2041:[31,32,31,32,31,30,30,30,29,29,30,31],
+2042:[31,31,32,31,31,31,30,29,30,29,30,30],2043:[31,31,32,32,31,30,30,29,30,29,30,30],
+2044:[31,32,31,32,31,30,30,30,29,29,30,31],2045:[31,31,32,31,31,31,30,29,30,29,30,30],
+2046:[31,31,32,32,31,30,30,29,30,29,30,30],2047:[31,32,31,32,31,30,30,30,29,29,30,31],
+2048:[31,31,32,31,31,31,30,29,30,29,30,30],2049:[31,31,32,32,31,30,30,29,30,29,30,30],
+2050:[31,32,31,32,31,30,30,30,29,29,30,31],2051:[31,31,32,31,31,31,30,29,30,29,30,30],
+2052:[31,31,32,32,31,30,30,29,30,29,30,30],2053:[31,32,31,32,31,30,30,30,29,29,30,31],
+2054:[31,31,32,31,31,31,30,29,30,29,30,30],2055:[31,31,32,32,31,30,30,29,30,29,30,30],
+2056:[31,32,31,32,31,30,30,30,29,29,30,31],2057:[31,31,32,31,31,31,30,29,30,29,30,30],
+2058:[31,31,32,32,31,30,30,29,30,29,30,30],2059:[31,32,31,32,31,30,30,30,29,29,30,31],
+2060:[31,31,32,31,31,31,30,29,30,29,30,30],2061:[31,31,32,32,31,30,30,29,30,29,30,30],
+2062:[31,32,31,32,31,30,30,30,29,29,30,31],2063:[31,31,32,31,31,31,30,29,30,29,30,30],
+2064:[31,31,32,32,31,30,30,29,30,29,30,30],2065:[31,32,31,32,31,30,30,30,29,29,30,31],
+2066:[31,31,32,31,31,31,30,29,30,29,30,30],2067:[31,31,32,32,31,30,30,29,30,29,30,30],
+2068:[31,32,31,32,31,30,30,30,29,29,30,31],2069:[31,31,32,31,31,31,30,29,30,29,30,30],
+2070:[31,31,32,32,31,30,30,29,30,29,30,30],2071:[31,32,31,32,31,30,30,30,29,29,30,31],
+2072:[31,31,32,31,31,31,30,29,30,29,30,30],2073:[31,31,32,32,31,30,30,29,30,29,30,30],
+2074:[31,32,31,32,31,30,30,30,29,30,29,31],2075:[31,31,32,31,31,31,30,29,30,29,30,30],
+2076:[31,31,32,32,31,30,30,29,30,29,30,30],2077:[31,32,31,32,31,30,30,30,29,29,30,30],
+2078:[31,32,31,32,31,30,30,30,29,30,29,31],2079:[31,31,32,31,31,31,30,29,30,29,30,30],
+2080:[31,31,32,32,31,30,30,29,30,29,30,30],2081:[31,32,31,32,31,30,30,30,29,29,30,30],
+2082:[31,32,31,32,31,30,30,30,29,30,29,31],2083:[31,31,32,31,31,31,30,29,30,29,30,30],
+2084:[31,31,32,32,31,30,30,29,30,29,30,30],2085:[31,32,31,32,31,30,30,30,29,29,30,31],
+2086:[30,32,31,32,31,30,30,30,29,30,29,31],2087:[31,31,32,31,31,31,30,29,30,29,30,30],
+2088:[31,31,32,32,31,30,30,29,30,29,30,30],2089:[31,32,31,32,31,30,30,30,29,29,30,31],
+2090:[30,32,31,32,31,30,30,30,29,30,29,31]
+};
+
+/** AD (Date or YYYY-MM-DD) → { y, m, d } BS. Reference: 1943-04-14 AD = 2000-01-01 BS */
+function adToBs(adInput) {
+  let ad;
+  if (typeof adInput === 'string') ad = new Date(adInput + 'T00:00:00');
+  else ad = new Date(adInput.getFullYear(), adInput.getMonth(), adInput.getDate());
+  const ref = new Date(1943, 3, 14); // 1943-04-14
+  let diff = Math.floor((ad - ref) / 86400000);
+  if (diff < 0) return null;
+  let y = 2000, m = 0, d = 1;
+  while (true) {
+    const days = (BS_MONTH_DAYS[y] || BS_MONTH_DAYS[2080])[m];
+    if (diff < days) { d = diff + 1; break; }
+    diff -= days;
+    m++;
+    if (m > 11) { m = 0; y++; }
+    if (y > 2090) return null;
+  }
+  return { y, m, d };
+}
+
+function formatNepali(adStr) {
+  const bs = adToBs(adStr);
+  if (!bs) return '';
+  return BS_MONTHS_EN[bs.m] + ' ' + bs.d + ', ' + bs.y + ' BS · ' + BS_MONTHS_NP[bs.m] + ' ' + bs.d;
+}
+
+function formatNepaliShort(adStr) {
+  const bs = adToBs(adStr);
+  if (!bs) return '';
+  return BS_MONTHS_EN[bs.m] + ' ' + bs.d + ', ' + bs.y;
+}
+
+/** "14:30" or "14:30:00" → "2:30 PM" */
+function formatTime12(t) {
+  if (!t) return '';
+  const parts = t.split(':');
+  let h = parseInt(parts[0], 10);
+  const m = parts[1] || '00';
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12;
+  if (h === 0) h = 12;
+  return h + ':' + m + ' ' + ampm;
+}
 
 const $ = (id) => document.getElementById(id);
 const views = {
@@ -58,14 +171,23 @@ function loadAll() {
     routines = JSON.parse(localStorage.getItem(STORAGE_ROUTINES) || '[]');
     doneMap = JSON.parse(localStorage.getItem(STORAGE_DONE) || '{}');
     streakData = JSON.parse(localStorage.getItem(STORAGE_STREAK) || '{"current":0,"lastDate":null}');
+    offDays = JSON.parse(localStorage.getItem(STORAGE_OFF) || '{}');
   } catch (e) {
-    events = []; routines = []; doneMap = {}; streakData = { current: 0, lastDate: null };
+    events = []; routines = []; doneMap = {}; offDays = {}; streakData = { current: 0, lastDate: null };
   }
 }
 function saveEvents() { localStorage.setItem(STORAGE_EVENTS, JSON.stringify(events)); }
 function saveRoutines() { localStorage.setItem(STORAGE_ROUTINES, JSON.stringify(routines)); }
 function saveDone() { localStorage.setItem(STORAGE_DONE, JSON.stringify(doneMap)); }
 function saveStreak() { localStorage.setItem(STORAGE_STREAK, JSON.stringify(streakData)); }
+function saveOffDays() { localStorage.setItem(STORAGE_OFF, JSON.stringify(offDays)); }
+
+function isOffDay(ds) { return !!offDays[ds]; }
+function toggleOffDay(ds) {
+  if (offDays[ds]) delete offDays[ds];
+  else offDays[ds] = true;
+  saveOffDays();
+}
 
 function loadTheme() {
   const theme = localStorage.getItem(STORAGE_THEME) || 'dark';
@@ -77,13 +199,9 @@ function loadTheme() {
 function updateThemeIcons(theme) {
   const sun = $('theme-icon-sun');
   const moon = $('theme-icon-moon');
-  if (theme === 'dark') {
-    sun.classList.remove('hidden');
-    moon.classList.add('hidden');
-  } else {
-    sun.classList.add('hidden');
-    moon.classList.remove('hidden');
-  }
+  if (!sun || !moon) return;
+  if (theme === 'dark') { sun.classList.remove('hidden'); moon.classList.add('hidden'); }
+  else { sun.classList.add('hidden'); moon.classList.remove('hidden'); }
 }
 function toggleTheme() {
   const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -94,69 +212,45 @@ function toggleTheme() {
   if (meta) meta.content = next === 'dark' ? '#1a1d23' : '#e0e5ec';
 }
 
-function isDoneToday(id) {
-  return !!(doneMap[todayStr()] || {})[id];
-}
+function isDoneToday(id) { return !!(doneMap[todayStr()] || {})[id]; }
 function setDone(id, done) {
   const t = todayStr();
   if (!doneMap[t]) doneMap[t] = {};
-  if (done) doneMap[t][id] = true;
-  else delete doneMap[t][id];
-  // cleanup old
+  if (done) doneMap[t][id] = true; else delete doneMap[t][id];
   const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 60);
-  Object.keys(doneMap).forEach(k => {
-    if (new Date(k + 'T00:00:00') < cutoff) delete doneMap[k];
-  });
-  saveDone();
-  updateStreak();
+  Object.keys(doneMap).forEach(k => { if (new Date(k + 'T00:00:00') < cutoff) delete doneMap[k]; });
+  saveDone(); updateStreak();
 }
-
 function routinesForToday() {
-  const dow = new Date().getDay(); // 0=Sun
-  return routines.filter(r => {
-    if (!r.days || r.days.length === 0) return true;
-    return r.days.includes(dow);
-  });
+  const dow = new Date().getDay();
+  return routines.filter(r => !r.days || !r.days.length || r.days.includes(dow));
 }
-
 function updateStreak() {
   const t = todayStr();
   const todayR = routinesForToday();
-  if (todayR.length === 0) return;
-  const allDone = todayR.every(r => isDoneToday(r.id));
-  if (allDone) {
-    if (streakData.lastDate === t) {
-      // already counted
-    } else {
-      // check yesterday
-      const y = new Date(); y.setDate(y.getDate() - 1);
-      const ys = y.getFullYear() + '-' + String(y.getMonth()+1).padStart(2,'0') + '-' + String(y.getDate()).padStart(2,'0');
-      if (streakData.lastDate === ys) streakData.current = (streakData.current || 0) + 1;
-      else streakData.current = 1;
-      streakData.lastDate = t;
-      saveStreak();
-    }
-  }
+  if (!todayR.length) return;
+  if (!todayR.every(r => isDoneToday(r.id))) return;
+  if (streakData.lastDate === t) return;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  const ys = y.getFullYear() + '-' + String(y.getMonth()+1).padStart(2,'0') + '-' + String(y.getDate()).padStart(2,'0');
+  streakData.current = streakData.lastDate === ys ? (streakData.current || 0) + 1 : 1;
+  streakData.lastDate = t;
+  saveStreak();
 }
-
 function computeRoutineStreak(id) {
   let streak = 0;
-  const d = new Date();
-  for (let i = 0; i < 60; i++) {
-    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-    if ((doneMap[key] || {})[id]) streak++;
-    else if (i > 0) break; // allow today incomplete
-    else break;
-    d.setDate(d.getDate() - 1);
-  }
-  // if today not done, count from yesterday
-  if (!isDoneToday(id)) {
-    streak = 0;
+  if (isDoneToday(id)) {
+    const d = new Date();
+    for (let i = 0; i < 60; i++) {
+      const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+      if ((doneMap[key] || {})[id]) streak++; else break;
+      d.setDate(d.getDate() - 1);
+    }
+  } else {
     const d2 = new Date(); d2.setDate(d2.getDate() - 1);
     for (let i = 0; i < 60; i++) {
       const key = d2.getFullYear() + '-' + String(d2.getMonth()+1).padStart(2,'0') + '-' + String(d2.getDate()).padStart(2,'0');
-      if ((doneMap[key] || {})[id]) streak++;
-      else break;
+      if ((doneMap[key] || {})[id]) streak++; else break;
       d2.setDate(d2.getDate() - 1);
     }
   }
@@ -177,7 +271,7 @@ function switchView(name) {
 }
 
 function renderEventCard(e) {
-  const time = e.time ? ' · ' + e.time : '';
+  const time = e.time ? ' · ' + formatTime12(e.time) : '';
   const pri = e.priority === 'high' ? ' priority-high' : (e.priority === 'low' ? ' priority-low' : '');
   return '<article class="event-card' + (e.done ? ' done' : '') + pri + '" data-id="' + e.id + '">' +
     '<h3 class="event-title">' + escapeHtml(e.title) + '</h3>' +
@@ -198,10 +292,8 @@ function getFilteredEvents() {
   if (searchQuery.trim()) {
     const q = searchQuery.toLowerCase();
     list = list.filter(e =>
-      e.title.toLowerCase().includes(q) ||
-      (e.location||'').toLowerCase().includes(q) ||
-      (e.notes||'').toLowerCase().includes(q) ||
-      (e.category||'').toLowerCase().includes(q)
+      e.title.toLowerCase().includes(q) || (e.location||'').toLowerCase().includes(q) ||
+      (e.notes||'').toLowerCase().includes(q) || (e.category||'').toLowerCase().includes(q)
     );
   }
   if (currentFilter === 'upcoming') list = list.filter(isUpcoming);
@@ -229,6 +321,18 @@ function renderCalendar() {
   const startDay = first.getDay();
   const daysInMonth = last.getDate();
   $('cal-month-label').textContent = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+  // Nepali range for this month
+  const firstStr = calYear + '-' + String(calMonth+1).padStart(2,'0') + '-01';
+  const lastStr = calYear + '-' + String(calMonth+1).padStart(2,'0') + '-' + String(daysInMonth).padStart(2,'0');
+  const bs1 = adToBs(firstStr);
+  const bs2 = adToBs(lastStr);
+  if (bs1 && bs2) {
+    $('cal-nepali-range').textContent =
+      BS_MONTHS_EN[bs1.m] + ' ' + bs1.d + (bs1.y !== bs2.y || bs1.m !== bs2.m ? ' – ' + BS_MONTHS_EN[bs2.m] + ' ' + bs2.d : '') +
+      ', ' + bs2.y + ' BS';
+  }
+
   const prefix = calYear + '-' + String(calMonth+1).padStart(2,'0');
   const countMap = {};
   events.forEach(e => { if (e.date.startsWith(prefix)) countMap[e.date] = (countMap[e.date]||0)+1; });
@@ -242,6 +346,7 @@ function renderCalendar() {
     if (ds === today) cls.push('today');
     if (selectedDate === ds) cls.push('selected');
     if (countMap[ds]) cls.push('has-events');
+    if (isOffDay(ds)) cls.push('off-day');
     html += '<div class="' + cls.join(' ') + '" data-date="' + ds + '">' + d + '</div>';
   }
   const total = startDay + daysInMonth;
@@ -258,15 +363,29 @@ function renderCalendar() {
   if (selectedDate) renderDayEvents(selectedDate);
   else {
     $('selected-day-label').textContent = 'Select a day';
+    $('selected-day-nepali').textContent = '';
     $('day-events-list').innerHTML = '';
+    $('toggle-off-day').classList.add('hidden');
   }
 }
 
 function renderDayEvents(ds) {
   $('selected-day-label').textContent = formatDateShort(ds);
+  $('selected-day-nepali').textContent = formatNepali(ds);
+  const btn = $('toggle-off-day');
+  btn.classList.remove('hidden');
+  if (isOffDay(ds)) {
+    btn.textContent = 'Remove off day';
+    btn.classList.add('is-off');
+  } else {
+    btn.textContent = 'Mark off day';
+    btn.classList.remove('is-off');
+  }
   const list = events.filter(e => e.date === ds).sort((a,b) => (a.time||'').localeCompare(b.time||''));
   if (!list.length) {
-    $('day-events-list').innerHTML = '<p class="empty-hint">No events on this day</p>';
+    $('day-events-list').innerHTML = isOffDay(ds)
+      ? '<p class="empty-hint">Off day — no events</p>'
+      : '<p class="empty-hint">No events on this day</p>';
     return;
   }
   $('day-events-list').innerHTML = list.map(renderEventCard).join('');
@@ -281,7 +400,7 @@ function renderRoutineCard(r, showDelete) {
     '<div class="routine-info">' +
     '<div class="routine-title">' + escapeHtml(r.title) + '</div>' +
     '<div class="routine-meta">' +
-    (r.time ? '<span>⏰ ' + r.time + '</span>' : '') +
+    (r.time ? '<span>⏰ ' + formatTime12(r.time) + '</span>' : '') +
     (streak > 0 ? '<span class="routine-streak">🔥 ' + streak + 'd</span>' : '') +
     '</div></div>' +
     (showDelete ? '<div class="routine-actions"><button class="neu-btn delete-btn" data-action="delete-routine">✕</button></div>' : '') +
@@ -304,19 +423,15 @@ function updateProgressUI() {
   const done = list.filter(r => isDoneToday(r.id)).length;
   const total = list.length;
   const pct = total ? Math.round((done / total) * 100) : 0;
-  const offset = RING - (RING * pct) / 100;
   const ring = $('progress-ring');
-  if (ring) ring.style.strokeDashoffset = offset;
-  const pctEl = $('progress-pct');
-  if (pctEl) pctEl.textContent = pct + '%';
-  const detail = $('progress-detail');
-  if (detail) detail.textContent = done + ' of ' + total + ' routines done';
+  if (ring) ring.style.strokeDashoffset = RING - (RING * pct) / 100;
+  if ($('progress-pct')) $('progress-pct').textContent = pct + '%';
+  if ($('progress-detail')) $('progress-detail').textContent = done + ' of ' + total + ' routines done';
   const badge = $('streak-badge');
-  const sc = $('streak-count');
-  if (badge && sc) {
+  if (badge) {
     if (streakData.current > 0) {
       badge.classList.remove('hidden');
-      sc.textContent = streakData.current + ' day streak';
+      $('streak-count').textContent = streakData.current + ' day streak';
     } else badge.classList.add('hidden');
   }
   const cab = $('complete-all-btn');
@@ -329,6 +444,7 @@ function updateProgressUI() {
 function renderToday() {
   const t = todayStr();
   $('today-date-label').textContent = formatDateShort(t);
+  $('today-nepali-label').textContent = formatNepali(t);
   updateProgressUI();
 
   const todayEv = events.filter(e => e.date === t).sort((a,b) => (a.time||'').localeCompare(b.time||''));
@@ -425,7 +541,6 @@ function completeAllRoutines() {
   refreshCurrent();
 }
 
-// Listeners
 navItems.forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
 $('theme-toggle').addEventListener('click', toggleTheme);
 
@@ -498,6 +613,13 @@ $('next-month').addEventListener('click', () => {
   renderCalendar();
 });
 
+$('toggle-off-day').addEventListener('click', () => {
+  if (!selectedDate) return;
+  toggleOffDay(selectedDate);
+  renderCalendar();
+  renderDayEvents(selectedDate);
+});
+
 $('toggle-routine-form').addEventListener('click', () => $('routine-form').classList.toggle('hidden'));
 $('cancel-routine-form').addEventListener('click', () => { $('routine-form').classList.add('hidden'); $('routine-form').reset(); });
 document.querySelectorAll('#routine-days .day-chip').forEach(chip => {
@@ -516,8 +638,7 @@ $('routine-form').addEventListener('submit', e => {
   $('routine-form').classList.add('hidden');
 });
 
-const cab = $('complete-all-btn');
-if (cab) cab.addEventListener('click', completeAllRoutines);
+if ($('complete-all-btn')) $('complete-all-btn').addEventListener('click', completeAllRoutines);
 
 function init() {
   loadTheme();
@@ -527,7 +648,6 @@ function init() {
   calMonth = now.getMonth();
   selectedDate = todayStr();
   if ($('date')) $('date').value = todayStr();
-  // migrate old storage keys once
   try {
     if (!localStorage.getItem(STORAGE_EVENTS) && localStorage.getItem('neu-planner-events')) {
       events = JSON.parse(localStorage.getItem('neu-planner-events') || '[]');
