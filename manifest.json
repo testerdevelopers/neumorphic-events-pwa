@@ -1,7 +1,7 @@
 {
-  "name": "Planner — Events, Calendar & Routines",
-  "short_name": "Planner",
-  "description": "Today plan, Calendar, Routines and Events with neumorphic UI. Works offline.",
+  "name": "ROUTINE — Habits, Calendar & Events",
+  "short_name": "ROUTINE",
+  "description": "Build daily habits, plan events, and track your streak. Soft neumorphic UI. Works offline.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#1a1d23",

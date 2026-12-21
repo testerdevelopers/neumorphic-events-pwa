@@ -4,55 +4,99 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1a1d23" />
-  <meta name="description" content="Events, Calendar & Daily Routines — neumorphic PWA. Data saves locally and works offline." />
+  <meta name="description" content="ROUTINE — daily habits, calendar & events. Soft neumorphic planner that works offline." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Planner" />
+  <meta name="apple-mobile-web-app-title" content="ROUTINE" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/icon.svg" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
-  <title>Planner — Today</title>
+  <title>ROUTINE</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app">
     <header class="header">
       <div class="logo">
-        <span class="logo-icon">✦</span>
+        <svg class="logo-svg" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#a29bfe"/>
+              <stop offset="100%" stop-color="#6c5ce7"/>
+            </linearGradient>
+          </defs>
+          <circle cx="16" cy="16" r="14" fill="url(#lg)" opacity="0.2"/>
+          <path d="M16 6v10l6 4" stroke="url(#lg)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <circle cx="16" cy="16" r="2.5" fill="#6c5ce7"/>
+        </svg>
         <h1 id="page-title">Today</h1>
       </div>
-      <button id="theme-toggle" class="neu-btn icon-btn" aria-label="Toggle theme" title="Toggle light/dark">
-        <span id="theme-icon">☀</span>
+      <button id="theme-toggle" class="neu-btn icon-btn" aria-label="Toggle theme">
+        <svg id="theme-icon-sun" class="icon-svg hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg id="theme-icon-moon" class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
     </header>
 
     <main class="main">
-      <!-- ========== TODAY VIEW (default) ========== -->
+      <!-- TODAY -->
       <section id="view-today" class="view active">
-        <div class="today-header">
-          <p class="section-desc" id="today-date-label">Loading…</p>
+        <p class="section-desc" id="today-date-label">—</p>
+
+        <div class="progress-card neu-card">
+          <div class="progress-ring-wrap">
+            <svg class="progress-ring" viewBox="0 0 72 72" width="72" height="72">
+              <circle class="ring-bg" cx="36" cy="36" r="30"/>
+              <circle id="progress-ring" class="ring-fg" cx="36" cy="36" r="30"/>
+            </svg>
+            <span id="progress-pct" class="progress-pct">0%</span>
+          </div>
+          <div class="progress-info">
+            <div class="progress-title">Today's progress</div>
+            <div id="progress-detail" class="progress-detail">0 of 0 routines done</div>
+            <div id="streak-badge" class="streak-badge hidden">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="#fdcb6e"><path d="M12 2C12 2 8 8 8 12a4 4 0 0 0 8 0c0-4-4-10-4-10z"/></svg>
+              <span id="streak-count">0 day streak</span>
+            </div>
+          </div>
         </div>
+
         <div class="today-section">
-          <h3>📋 Events today</h3>
+          <div class="section-head">
+            <h3>
+              <svg class="sec-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              Events today
+            </h3>
+          </div>
           <div id="today-events" class="events-list"></div>
           <p id="today-events-empty" class="empty-hint hidden">No events scheduled for today</p>
         </div>
+
         <div class="today-section">
-          <h3>🔁 Daily routines</h3>
+          <div class="section-head">
+            <h3>
+              <svg class="sec-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/><circle cx="12" cy="12" r="3"/></svg>
+              Daily routines
+            </h3>
+            <button id="complete-all-btn" class="text-btn hidden">Complete all</button>
+          </div>
           <div id="today-routines" class="routines-list"></div>
           <p id="today-routines-empty" class="empty-hint hidden">No routines yet — add some in Routines</p>
         </div>
       </section>
 
-      <!-- ========== CALENDAR VIEW ========== -->
+      <!-- CALENDAR -->
       <section id="view-calendar" class="view">
         <div class="cal-header">
-          <button id="prev-month" class="neu-btn icon-btn">‹</button>
+          <button id="prev-month" class="neu-btn icon-btn" aria-label="Previous month">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
           <h2 id="cal-month-label">Month Year</h2>
-          <button id="next-month" class="neu-btn icon-btn">›</button>
+          <button id="next-month" class="neu-btn icon-btn" aria-label="Next month">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
         </div>
         <div class="cal-weekdays">
-          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
         </div>
         <div id="cal-grid" class="cal-grid"></div>
         <div class="cal-day-events">
@@ -61,15 +105,18 @@
         </div>
       </section>
 
-      <!-- ========== ROUTINES VIEW ========== -->
+      <!-- ROUTINES -->
       <section id="view-routines" class="view">
-        <p class="section-desc">Daily habits that reset every day</p>
-        <button id="toggle-routine-form" class="neu-btn full-width">+ Add Routine</button>
+        <p class="section-desc">Build habits. Track streaks. Stay consistent.</p>
+        <button id="toggle-routine-form" class="neu-btn full-width primary-outline">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Add Routine
+        </button>
 
         <form id="routine-form" class="event-form hidden">
           <div class="form-group">
-            <label for="routine-title">Routine name</label>
-            <input type="text" id="routine-title" class="neu-input" placeholder="e.g. Morning stretch" required />
+            <label for="routine-title">Name</label>
+            <input type="text" id="routine-title" class="neu-input" placeholder="Morning stretch, Read 20 min…" required />
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -77,29 +124,47 @@
               <input type="time" id="routine-time" class="neu-input" />
             </div>
             <div class="form-group">
-              <label for="routine-emoji">Emoji</label>
-              <input type="text" id="routine-emoji" class="neu-input" placeholder="🏃" maxlength="2" />
+              <label for="routine-emoji">Icon</label>
+              <input type="text" id="routine-emoji" class="neu-input" placeholder="🧘" maxlength="2" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Days</label>
+            <div class="day-picker" id="routine-days">
+              <button type="button" class="day-chip active" data-day="0">S</button>
+              <button type="button" class="day-chip active" data-day="1">M</button>
+              <button type="button" class="day-chip active" data-day="2">T</button>
+              <button type="button" class="day-chip active" data-day="3">W</button>
+              <button type="button" class="day-chip active" data-day="4">T</button>
+              <button type="button" class="day-chip active" data-day="5">F</button>
+              <button type="button" class="day-chip active" data-day="6">S</button>
             </div>
           </div>
           <div class="form-actions">
-            <button type="submit" class="neu-btn primary">Save Routine</button>
+            <button type="submit" class="neu-btn primary">Save</button>
             <button type="button" id="cancel-routine-form" class="neu-btn">Cancel</button>
           </div>
         </form>
 
         <div id="routines-list" class="routines-list"></div>
         <div id="routines-empty" class="empty-state hidden">
-          <div class="empty-icon">🔁</div>
+          <div class="empty-illustration">
+            <svg viewBox="0 0 80 80" width="64" height="64" fill="none">
+              <circle cx="40" cy="40" r="36" stroke="currentColor" stroke-width="2" opacity="0.15"/>
+              <path d="M40 20v20l12 8" stroke="#6c5ce7" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <circle cx="40" cy="40" r="4" fill="#6c5ce7"/>
+            </svg>
+          </div>
           <p>No routines yet</p>
           <p class="empty-hint">Add habits that repeat every day</p>
         </div>
       </section>
 
-      <!-- ========== EVENTS VIEW ========== -->
+      <!-- EVENTS -->
       <section id="view-events" class="view">
         <div class="search-box neu-inset">
-          <span class="search-icon">⌕</span>
-          <input type="text" id="search-input" placeholder="Search events..." autocomplete="off" />
+          <svg class="search-icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" id="search-input" placeholder="Search events…" autocomplete="off" />
         </div>
         <div class="filters">
           <button class="filter-btn active" data-filter="all">All</button>
@@ -108,8 +173,9 @@
           <button class="filter-btn" data-filter="done">Done</button>
         </div>
 
-        <button id="toggle-form" class="neu-btn full-width" style="margin: 1rem 0;">
-          <span id="form-toggle-text">+ Add New Event</span>
+        <button id="toggle-form" class="neu-btn full-width primary-outline" style="margin: 0.9rem 0;">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          <span id="form-toggle-text">Add Event</span>
         </button>
 
         <form id="event-form" class="event-form hidden">
@@ -131,60 +197,76 @@
             <label for="location">Location</label>
             <input type="text" id="location" class="neu-input" placeholder="Where?" />
           </div>
-          <div class="form-group">
-            <label for="category">Category</label>
-            <select id="category" class="neu-input">
-              <option value="social">Social</option>
-              <option value="work">Work</option>
-              <option value="music">Music</option>
-              <option value="sports">Sports</option>
-              <option value="food">Food & Drink</option>
-              <option value="outdoors">Outdoors</option>
-              <option value="arts">Arts & Culture</option>
-              <option value="other">Other</option>
-            </select>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="category">Category</label>
+              <select id="category" class="neu-input">
+                <option value="social">Social</option>
+                <option value="work">Work</option>
+                <option value="music">Music</option>
+                <option value="sports">Sports</option>
+                <option value="food">Food</option>
+                <option value="outdoors">Outdoors</option>
+                <option value="arts">Arts</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="priority">Priority</label>
+              <select id="priority" class="neu-input">
+                <option value="normal">Normal</option>
+                <option value="high">High</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
           </div>
           <div class="form-group">
             <label for="notes">Notes</label>
-            <textarea id="notes" class="neu-input" rows="2" placeholder="Any extra details..."></textarea>
+            <textarea id="notes" class="neu-input" rows="2" placeholder="Details…"></textarea>
           </div>
           <div class="form-actions">
-            <button type="submit" class="neu-btn primary">Save Event</button>
+            <button type="submit" class="neu-btn primary">Save</button>
             <button type="button" id="cancel-form" class="neu-btn">Cancel</button>
           </div>
         </form>
 
         <div id="events-list" class="events-list"></div>
         <div id="empty-state" class="empty-state hidden">
-          <div class="empty-icon">📅</div>
+          <div class="empty-illustration">
+            <svg viewBox="0 0 80 80" width="64" height="64" fill="none">
+              <rect x="14" y="18" width="52" height="48" rx="6" stroke="currentColor" stroke-width="2" opacity="0.2"/>
+              <path d="M14 32h52" stroke="currentColor" stroke-width="2" opacity="0.2"/>
+              <path d="M28 12v12M52 12v12" stroke="#6c5ce7" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
           <p>No events yet</p>
-          <p class="empty-hint">Tap "+ Add New Event" to get started</p>
+          <p class="empty-hint">Tap Add Event to get started</p>
         </div>
       </section>
     </main>
 
-    <!-- Facebook-style bottom navigation -->
+    <!-- Bottom nav -->
     <nav class="bottom-nav">
-      <button class="nav-item active" data-view="today">
-        <span class="nav-icon">☀</span>
+      <button class="nav-item active" data-view="today" aria-label="Today">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         <span class="nav-label">Today</span>
       </button>
-      <button class="nav-item" data-view="calendar">
-        <span class="nav-icon">📅</span>
+      <button class="nav-item" data-view="calendar" aria-label="Calendar">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
         <span class="nav-label">Calendar</span>
       </button>
-      <button class="nav-item" data-view="routines">
-        <span class="nav-icon">🔁</span>
+      <button class="nav-item" data-view="routines" aria-label="Routines">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 0 1 14.93-4M20 12a8 8 0 0 1-14.93 4"/><path d="M19 5v4h-4M5 19v-4h4"/></svg>
         <span class="nav-label">Routines</span>
       </button>
-      <button class="nav-item" data-view="events">
-        <span class="nav-icon">📋</span>
+      <button class="nav-item" data-view="events" aria-label="Events">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         <span class="nav-label">Events</span>
       </button>
     </nav>
   </div>
 
-  <!-- Edit Event Modal -->
+  <!-- Edit modal -->
   <div id="edit-modal" class="modal hidden">
     <div class="modal-content neu-card">
       <h2>Edit Event</h2>
@@ -208,18 +290,28 @@
           <label for="edit-location">Location</label>
           <input type="text" id="edit-location" class="neu-input" />
         </div>
-        <div class="form-group">
-          <label for="edit-category">Category</label>
-          <select id="edit-category" class="neu-input">
-            <option value="social">Social</option>
-            <option value="work">Work</option>
-            <option value="music">Music</option>
-            <option value="sports">Sports</option>
-            <option value="food">Food & Drink</option>
-            <option value="outdoors">Outdoors</option>
-            <option value="arts">Arts & Culture</option>
-            <option value="other">Other</option>
-          </select>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-category">Category</label>
+            <select id="edit-category" class="neu-input">
+              <option value="social">Social</option>
+              <option value="work">Work</option>
+              <option value="music">Music</option>
+              <option value="sports">Sports</option>
+              <option value="food">Food</option>
+              <option value="outdoors">Outdoors</option>
+              <option value="arts">Arts</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="edit-priority">Priority</label>
+            <select id="edit-priority" class="neu-input">
+              <option value="normal">Normal</option>
+              <option value="high">High</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
         </div>
         <div class="form-group">
           <label for="edit-notes">Notes</label>
@@ -237,9 +329,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-          .then(reg => console.log('SW registered', reg.scope))
-          .catch(err => console.log('SW registration failed', err));
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
   </script>
