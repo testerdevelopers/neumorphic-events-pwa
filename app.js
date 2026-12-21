@@ -1,5 +1,5 @@
 /**
- * ROUTINE — 12h time · Nepali (BS) dates · Off days
+ * CHECK — daily planner · Nepali (BS) dates · Off days
  */
 const STORAGE_EVENTS = 'routine-events-v1';
 const STORAGE_ROUTINES = 'routine-habits-v1';
