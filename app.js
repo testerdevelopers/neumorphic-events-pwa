@@ -278,7 +278,7 @@ function switchView(name) {
   Object.keys(views).forEach(k => views[k].classList.toggle('active', k === name));
   navItems.forEach(b => b.classList.toggle('active', b.dataset.view === name));
   $('page-title').textContent = TITLE[name] || name;
-  document.title = 'ROUTINE — ' + (TITLE[name] || name);
+  document.title = 'CHECK — ' + (TITLE[name] || name);
   if (name === 'calendar') renderCalendar();
   if (name === 'routines') renderRoutines();
   if (name === 'today') renderToday();
@@ -674,5 +674,9 @@ function init() {
     }
   } catch (e) {}
   switchView('today');
+  requestAnimationFrame(() => document.body.classList.add('app-ready'));
+  const splash = $('startup-screen');
+  if (splash) splash.addEventListener('animationend', () => splash.remove(), { once: true });
+  window.setTimeout(() => { if (splash && splash.isConnected) splash.remove(); }, 1400);
 }
 init();
