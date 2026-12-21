@@ -1,5 +1,5 @@
-const CACHE_NAME = 'routine-pwa-v11';
-const ASSETS = ['./','./index.html','./styles.css','./app.js','./expenses-addon.js','./manifest.json','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png'];
+const CACHE_NAME = 'check-pwa-v12';
+const ASSETS = ['./','./index.html','./styles.css','./app.js','./expenses-addon.js','./manifest.json','./icons/icon.svg',];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
   self.skipWaiting();
