@@ -7,19 +7,18 @@
 
 const STORAGE_EVENTS = 'neu-planner-events';
 const STORAGE_ROUTINES = 'neu-planner-routines';
-const STORAGE_ROUTINE_DONE = 'neu-planner-routine-done'; // { date: { id: true } }
+const STORAGE_ROUTINE_DONE = 'neu-planner-routine-done';
 const STORAGE_THEME = 'neu-planner-theme';
 
 let events = [];
 let routines = [];
-let routineDoneMap = {}; // dateStr -> { routineId: true }
+let routineDoneMap = {};
 let currentFilter = 'all';
 let searchQuery = '';
 let currentView = 'events';
-let calYear, calMonth; // 0-indexed month
+let calYear, calMonth;
 let selectedDate = null;
 
-// ---------- DOM ----------
 const views = {
   events: document.getElementById('view-events'),
   calendar: document.getElementById('view-calendar'),
@@ -58,7 +57,6 @@ const todayEventsEmpty = document.getElementById('today-events-empty');
 const todayRoutinesEl = document.getElementById('today-routines');
 const todayRoutinesEmpty = document.getElementById('today-routines-empty');
 
-// ---------- Persistence ----------
 function loadAll() {
   try {
     events = JSON.parse(localStorage.getItem(STORAGE_EVENTS) || '[]');
@@ -84,13 +82,19 @@ function toggleTheme() {
   themeIcon.textContent = next === 'dark' ? '☀' : '☾';
 }
 
-// ---------- Helpers ----------
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
+
+/** Local date YYYY-MM-DD (not UTC) */
 function todayStr() {
-  return new Date().toISOString().split('T')[0];
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + day;
 }
+
 function formatDate(dateStr) {
   if (!dateStr) return '';
   const d = new Date(dateStr + 'T00:00:00');
@@ -119,15 +123,13 @@ function setRoutineDone(id, done) {
   if (!routineDoneMap[t]) routineDoneMap[t] = {};
   if (done) routineDoneMap[t][id] = true;
   else delete routineDoneMap[t][id];
-  // cleanup old dates (keep last 14 days)
   const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 14);
   Object.keys(routineDoneMap).forEach(k => {
-    if (new Date(k) < cutoff) delete routineDoneMap[k];
+    if (new Date(k + 'T00:00:00') < cutoff) delete routineDoneMap[k];
   });
   saveRoutineDone();
 }
 
-// ---------- Views / Tabs ----------
 function switchView(name) {
   currentView = name;
   Object.keys(views).forEach(k => views[k].classList.toggle('active', k === name));
@@ -138,7 +140,6 @@ function switchView(name) {
   if (name === 'events') renderEvents();
 }
 
-// ---------- Events rendering ----------
 function getFilteredEvents() {
   let list = [...events];
   if (searchQuery.trim()) {
@@ -153,7 +154,6 @@ function getFilteredEvents() {
   if (currentFilter === 'upcoming') list = list.filter(isUpcoming);
   else if (currentFilter === 'favorites') list = list.filter(e => e.favorite);
   else if (currentFilter === 'done') list = list.filter(e => e.done);
-
   list.sort((a, b) => {
     if (a.done !== b.done) return a.done ? 1 : -1;
     return a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '');
@@ -162,25 +162,19 @@ function getFilteredEvents() {
 }
 
 function renderEventCard(event) {
-  const timeDisplay = event.time ? ` · ${event.time}` : '';
-  return `
-    <article class="event-card ${event.done ? 'done' : ''}" data-id="${event.id}">
-      <div class="event-header">
-        <h3 class="event-title">${escapeHtml(event.title)}</h3>
-      </div>
-      <span class="category-badge">${escapeHtml(event.category || 'other')}</span>
-      <div class="event-meta">
-        <span>📅 ${formatDate(event.date)}${timeDisplay}</span>
-        ${event.location ? `<span>📍 ${escapeHtml(event.location)}</span>` : ''}
-      </div>
-      ${event.notes ? `<p class="event-notes">${escapeHtml(event.notes)}</p>` : ''}
-      <div class="event-actions">
-        <button class="neu-btn fav-btn ${event.favorite ? 'active' : ''}" data-action="favorite">${event.favorite ? '★' : '☆'} Fav</button>
-        <button class="neu-btn done-btn ${event.done ? 'active' : ''}" data-action="done">${event.done ? '✓ Done' : '○ Done'}</button>
-        <button class="neu-btn" data-action="edit">✎ Edit</button>
-        <button class="neu-btn delete-btn" data-action="delete">✕</button>
-      </div>
-    </article>`;
+  const timeDisplay = event.time ? ' · ' + event.time : '';
+  return '<article class="event-card ' + (event.done ? 'done' : '') + '" data-id="' + event.id + '">' +
+    '<div class="event-header"><h3 class="event-title">' + escapeHtml(event.title) + '</h3></div>' +
+    '<span class="category-badge">' + escapeHtml(event.category || 'other') + '</span>' +
+    '<div class="event-meta"><span>📅 ' + formatDate(event.date) + timeDisplay + '</span>' +
+    (event.location ? '<span>📍 ' + escapeHtml(event.location) + '</span>' : '') + '</div>' +
+    (event.notes ? '<p class="event-notes">' + escapeHtml(event.notes) + '</p>' : '') +
+    '<div class="event-actions">' +
+    '<button class="neu-btn fav-btn ' + (event.favorite ? 'active' : '') + '" data-action="favorite">' + (event.favorite ? '★' : '☆') + ' Fav</button>' +
+    '<button class="neu-btn done-btn ' + (event.done ? 'active' : '') + '" data-action="done">' + (event.done ? '✓ Done' : '○ Done') + '</button>' +
+    '<button class="neu-btn" data-action="edit">✎ Edit</button>' +
+    '<button class="neu-btn delete-btn" data-action="delete">✕</button>' +
+    '</div></article>';
 }
 
 function renderEvents() {
@@ -191,56 +185,42 @@ function renderEvents() {
     return;
   }
   emptyState.classList.add('hidden');
-  list.forEach(e => {
-    eventsList.insertAdjacentHTML('beforeend', renderEventCard(e));
-  });
+  list.forEach(e => eventsList.insertAdjacentHTML('beforeend', renderEventCard(e)));
 }
 
-// ---------- Calendar ----------
 function renderCalendar() {
   const first = new Date(calYear, calMonth, 1);
   const last = new Date(calYear, calMonth + 1, 0);
   const startDay = first.getDay();
   const daysInMonth = last.getDate();
-
   calMonthLabel.textContent = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
-  // events count per day
   const countMap = {};
+  const prefix = calYear + '-' + String(calMonth + 1).padStart(2, '0');
   events.forEach(e => {
-    if (e.date.startsWith(`${calYear}-${String(calMonth + 1).padStart(2, '0')}`)) {
-      countMap[e.date] = (countMap[e.date] || 0) + 1;
-    }
+    if (e.date.startsWith(prefix)) countMap[e.date] = (countMap[e.date] || 0) + 1;
   });
 
   const today = todayStr();
   let html = '';
-
-  // previous month fillers
   const prevLast = new Date(calYear, calMonth, 0).getDate();
   for (let i = startDay - 1; i >= 0; i--) {
-    html += `<div class="cal-day other-month">${prevLast - i}</div>`;
+    html += '<div class="cal-day other-month">' + (prevLast - i) + '</div>';
   }
-
   for (let d = 1; d <= daysInMonth; d++) {
-    const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const dateStr = prefix + '-' + String(d).padStart(2, '0');
     const classes = ['cal-day'];
     if (dateStr === today) classes.push('today');
     if (selectedDate === dateStr) classes.push('selected');
     if (countMap[dateStr]) classes.push('has-events');
-    html += `<div class="${classes.join(' ')}" data-date="${dateStr}">${d}</div>`;
+    html += '<div class="' + classes.join(' ') + '" data-date="' + dateStr + '">' + d + '</div>';
   }
-
-  // next month fillers
   const totalCells = startDay + daysInMonth;
   const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
   for (let i = 1; i <= remaining; i++) {
-    html += `<div class="cal-day other-month">${i}</div>`;
+    html += '<div class="cal-day other-month">' + i + '</div>';
   }
-
   calGrid.innerHTML = html;
-
-  // day click
   calGrid.querySelectorAll('.cal-day[data-date]').forEach(el => {
     el.addEventListener('click', () => {
       selectedDate = el.dataset.date;
@@ -248,7 +228,6 @@ function renderCalendar() {
       renderDayEvents(selectedDate);
     });
   });
-
   if (selectedDate) renderDayEvents(selectedDate);
   else {
     selectedDayLabel.textContent = 'Select a day';
@@ -258,10 +237,7 @@ function renderCalendar() {
 
 function renderDayEvents(dateStr) {
   selectedDayLabel.textContent = formatDateShort(dateStr);
-  const dayEvents = events
-    .filter(e => e.date === dateStr)
-    .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-
+  const dayEvents = events.filter(e => e.date === dateStr).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
   if (dayEvents.length === 0) {
     dayEventsList.innerHTML = '<p class="empty-hint">No events on this day</p>';
     return;
@@ -269,7 +245,6 @@ function renderDayEvents(dateStr) {
   dayEventsList.innerHTML = dayEvents.map(renderEventCard).join('');
 }
 
-// ---------- Routines ----------
 function renderRoutines() {
   if (routines.length === 0) {
     routinesList.innerHTML = '';
@@ -277,34 +252,22 @@ function renderRoutines() {
     return;
   }
   routinesEmpty.classList.add('hidden');
-
   const sorted = [...routines].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
   routinesList.innerHTML = sorted.map(r => {
     const done = isRoutineDoneToday(r.id);
-    return `
-      <div class="routine-card" data-id="${r.id}">
-        <button class="routine-check ${done ? 'done' : ''}" data-action="toggle-routine">${done ? '✓' : ''}</button>
-        <span class="routine-emoji">${escapeHtml(r.emoji || '🔁')}</span>
-        <div class="routine-info">
-          <div class="routine-title">${escapeHtml(r.title)}</div>
-          ${r.time ? `<div class="routine-time">⏰ ${r.time}</div>` : ''}
-        </div>
-        <div class="routine-actions">
-          <button class="neu-btn delete-btn" data-action="delete-routine">✕</button>
-        </div>
-      </div>`;
+    return '<div class="routine-card" data-id="' + r.id + '">' +
+      '<button class="routine-check ' + (done ? 'done' : '') + '" data-action="toggle-routine">' + (done ? '✓' : '') + '</button>' +
+      '<span class="routine-emoji">' + escapeHtml(r.emoji || '🔁') + '</span>' +
+      '<div class="routine-info"><div class="routine-title">' + escapeHtml(r.title) + '</div>' +
+      (r.time ? '<div class="routine-time">⏰ ' + r.time + '</div>' : '') + '</div>' +
+      '<div class="routine-actions"><button class="neu-btn delete-btn" data-action="delete-routine">✕</button></div></div>';
   }).join('');
 }
 
-// ---------- Today ----------
 function renderToday() {
   const t = todayStr();
   todayDateLabel.textContent = formatDateShort(t);
-
-  const todayEv = events
-    .filter(e => e.date === t)
-    .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-
+  const todayEv = events.filter(e => e.date === t).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
   if (todayEv.length === 0) {
     todayEventsEl.innerHTML = '';
     todayEventsEmpty.classList.remove('hidden');
@@ -312,7 +275,6 @@ function renderToday() {
     todayEventsEmpty.classList.add('hidden');
     todayEventsEl.innerHTML = todayEv.map(renderEventCard).join('');
   }
-
   if (routines.length === 0) {
     todayRoutinesEl.innerHTML = '';
     todayRoutinesEmpty.classList.remove('hidden');
@@ -321,49 +283,35 @@ function renderToday() {
     const sorted = [...routines].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
     todayRoutinesEl.innerHTML = sorted.map(r => {
       const done = isRoutineDoneToday(r.id);
-      return `
-        <div class="routine-card" data-id="${r.id}">
-          <button class="routine-check ${done ? 'done' : ''}" data-action="toggle-routine">${done ? '✓' : ''}</button>
-          <span class="routine-emoji">${escapeHtml(r.emoji || '🔁')}</span>
-          <div class="routine-info">
-            <div class="routine-title">${escapeHtml(r.title)}</div>
-            ${r.time ? `<div class="routine-time">⏰ ${r.time}</div>` : ''}
-          </div>
-        </div>`;
+      return '<div class="routine-card" data-id="' + r.id + '">' +
+        '<button class="routine-check ' + (done ? 'done' : '') + '" data-action="toggle-routine">' + (done ? '✓' : '') + '</button>' +
+        '<span class="routine-emoji">' + escapeHtml(r.emoji || '🔁') + '</span>' +
+        '<div class="routine-info"><div class="routine-title">' + escapeHtml(r.title) + '</div>' +
+        (r.time ? '<div class="routine-time">⏰ ' + r.time + '</div>' : '') + '</div></div>';
     }).join('');
   }
 }
 
-// ---------- Event actions ----------
 function addEvent(data) {
   events.unshift({
-    id: generateId(),
-    title: data.title.trim(),
-    date: data.date,
-    time: data.time || '',
-    location: (data.location || '').trim(),
-    category: data.category,
-    notes: (data.notes || '').trim(),
-    favorite: false,
-    done: false,
-    createdAt: new Date().toISOString()
+    id: generateId(), title: data.title.trim(), date: data.date, time: data.time || '',
+    location: (data.location || '').trim(), category: data.category, notes: (data.notes || '').trim(),
+    favorite: false, done: false, createdAt: new Date().toISOString()
   });
-  saveEvents();
-  renderEvents();
+  saveEvents(); renderEvents();
   if (currentView === 'calendar') renderCalendar();
   if (currentView === 'today') renderToday();
 }
-
 function updateEvent(id, data) {
   const idx = events.findIndex(e => e.id === id);
   if (idx === -1) return;
-  events[idx] = { ...events[idx], ...data, title: data.title.trim(), location: (data.location || '').trim(), notes: (data.notes || '').trim() };
-  saveEvents();
-  renderEvents();
+  events[idx] = Object.assign({}, events[idx], data, {
+    title: data.title.trim(), location: (data.location || '').trim(), notes: (data.notes || '').trim()
+  });
+  saveEvents(); renderEvents();
   if (currentView === 'calendar') renderCalendar();
   if (currentView === 'today') renderToday();
 }
-
 function toggleFavorite(id) {
   const e = events.find(x => x.id === id);
   if (e) { e.favorite = !e.favorite; saveEvents(); refreshCurrent(); }
@@ -375,8 +323,7 @@ function toggleDone(id) {
 function deleteEvent(id) {
   if (!confirm('Delete this event?')) return;
   events = events.filter(e => e.id !== id);
-  saveEvents();
-  refreshCurrent();
+  saveEvents(); refreshCurrent();
 }
 function openEditModal(id) {
   const e = events.find(x => x.id === id);
@@ -391,32 +338,21 @@ function openEditModal(id) {
   editModal.classList.remove('hidden');
 }
 function closeEditModal() { editModal.classList.add('hidden'); }
-
 function refreshCurrent() {
   if (currentView === 'events') renderEvents();
   else if (currentView === 'calendar') { renderCalendar(); if (selectedDate) renderDayEvents(selectedDate); }
   else if (currentView === 'today') renderToday();
   else if (currentView === 'routines') renderRoutines();
 }
-
-// ---------- Routine actions ----------
 function addRoutine(data) {
-  routines.push({
-    id: generateId(),
-    title: data.title.trim(),
-    time: data.time || '',
-    emoji: data.emoji || '🔁',
-    createdAt: new Date().toISOString()
-  });
-  saveRoutines();
-  renderRoutines();
+  routines.push({ id: generateId(), title: data.title.trim(), time: data.time || '', emoji: data.emoji || '🔁', createdAt: new Date().toISOString() });
+  saveRoutines(); renderRoutines();
   if (currentView === 'today') renderToday();
 }
 function deleteRoutine(id) {
   if (!confirm('Delete this routine?')) return;
   routines = routines.filter(r => r.id !== id);
-  saveRoutines();
-  renderRoutines();
+  saveRoutines(); renderRoutines();
   if (currentView === 'today') renderToday();
 }
 function toggleRoutine(id) {
@@ -425,10 +361,7 @@ function toggleRoutine(id) {
   if (currentView === 'today') renderToday();
 }
 
-// ---------- Event listeners ----------
-tabBtns.forEach(btn => {
-  btn.addEventListener('click', () => switchView(btn.dataset.view));
-});
+tabBtns.forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
 
 toggleFormBtn.addEventListener('click', () => {
   const isHidden = eventForm.classList.contains('hidden');
@@ -456,10 +389,7 @@ eventForm.addEventListener('submit', e => {
   formToggleText.textContent = '+ Add New Event';
 });
 
-searchInput.addEventListener('input', e => {
-  searchQuery = e.target.value;
-  renderEvents();
-});
+searchInput.addEventListener('input', e => { searchQuery = e.target.value; renderEvents(); });
 filterBtns.forEach(btn => {
   btn.addEventListener('click', () => {
     filterBtns.forEach(b => b.classList.remove('active'));
@@ -468,10 +398,8 @@ filterBtns.forEach(btn => {
     renderEvents();
   });
 });
-
 themeToggle.addEventListener('click', toggleTheme);
 
-// Event card actions (delegation)
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
@@ -479,7 +407,6 @@ document.addEventListener('click', e => {
   if (!card) return;
   const id = card.dataset.id;
   const action = btn.dataset.action;
-
   if (action === 'favorite') toggleFavorite(id);
   else if (action === 'done') toggleDone(id);
   else if (action === 'edit') openEditModal(id);
@@ -503,7 +430,6 @@ editForm.addEventListener('submit', e => {
 closeModalBtn.addEventListener('click', closeEditModal);
 editModal.addEventListener('click', e => { if (e.target === editModal) closeEditModal(); });
 
-// Calendar nav
 document.getElementById('prev-month').addEventListener('click', () => {
   calMonth--;
   if (calMonth < 0) { calMonth = 11; calYear--; }
@@ -515,14 +441,8 @@ document.getElementById('next-month').addEventListener('click', () => {
   renderCalendar();
 });
 
-// Routine form
-toggleRoutineFormBtn.addEventListener('click', () => {
-  routineForm.classList.toggle('hidden');
-});
-cancelRoutineFormBtn.addEventListener('click', () => {
-  routineForm.classList.add('hidden');
-  routineForm.reset();
-});
+toggleRoutineFormBtn.addEventListener('click', () => routineForm.classList.toggle('hidden'));
+cancelRoutineFormBtn.addEventListener('click', () => { routineForm.classList.add('hidden'); routineForm.reset(); });
 routineForm.addEventListener('submit', e => {
   e.preventDefault();
   addRoutine({
@@ -534,7 +454,6 @@ routineForm.addEventListener('submit', e => {
   routineForm.classList.add('hidden');
 });
 
-// ---------- Init ----------
 function init() {
   loadTheme();
   loadAll();
@@ -545,5 +464,4 @@ function init() {
   document.getElementById('date').value = todayStr();
   renderEvents();
 }
-
 init();
